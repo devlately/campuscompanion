@@ -372,8 +372,8 @@ a.btn{display:inline-block;text-decoration:none}
 @media (max-width:820px){.slot{grid-template-columns:96px 1fr}.nf{top:112px}}
 
 /* ===== Round 7: bento Companion page, Inter 700 headlines ===== */
-.bento{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);grid-template-areas:"hero hero att cls" "chatt chatt evt goal" "chatt chatt next next"}
-.bt.hero{grid-area:hero}.bt.att{grid-area:att}.bt.cls{grid-area:cls}.bt.chatt{grid-area:chatt}.bt.evt{grid-area:evt}.bt.goal{grid-area:goal}.bt.next{grid-area:next}
+.bento{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);grid-template-areas:"hero hero att cls" "chatt chatt evt goal" "chatt chatt next next" "chatt chatt mess mess"}
+.bt.hero{grid-area:hero}.bt.att{grid-area:att}.bt.cls{grid-area:cls}.bt.chatt{grid-area:chatt}.bt.evt{grid-area:evt}.bt.goal{grid-area:goal}.bt.next{grid-area:next}.bt.mess{grid-area:mess}
 .bt{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:22px;min-width:0}
 .bento>.card:hover{transform:translateY(-3px);border-color:var(--link)}
 .bt .k{font:700 11.5px 'Space Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -394,7 +394,7 @@ a.btn{display:inline-block;text-decoration:none}
 .hx2{margin-top:.2em}
 .ftb h2,.ftw{font-family:'Inter',sans-serif;font-weight:700;font-stretch:100%;text-transform:none;letter-spacing:-.04em}
 .ftw{color:#EEF4F4;line-height:.95}
-@media (max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hero hero" "att cls" "evt goal" "next next" "chatt chatt"}.bt.chatt{min-height:340px}}
+@media (max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hero hero" "att cls" "evt goal" "next next" "mess mess" "chatt chatt"}.bt.chatt{min-height:340px}}
 
 /* ===== Round 8 ===== */
 :root{--att-good:#0c7a4b;--att-ok:#6f8f00;--att-warn:#9a7d00;--att-low:#c24a1e;--att-bad:#c62828}
@@ -512,7 +512,7 @@ body.pnl-open .pnl{transform:none}body:not(.in) .pnl,body:not(.in) .pov{display:
 .bento.active .bt:not(.chatt) .sm,.bento.active .tl,.bento.active .bt.hero p,.bento.active .bt.hero .eyebrow,.bento.active .nx-d,.bento.active .bt:not(.chatt) .bar,.bento.active .nx-t,.bento.active .bt.next .btn{display:none}
 .bento.active .big-n{font-size:28px}.bento.active .bt.hero h1{font-size:16px;letter-spacing:-.02em}.bento.active .nx-n{font-size:15px;margin:0}
 .bento.active .bt.chatt{min-height:calc(100vh - 330px);padding:20px}.bento.active .bt.chatt .msgs{max-height:none;min-height:300px}.bento.active .chatt .m{font-size:16px}
-@media (max-width:900px){.bento.active{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"att cls evt" "goal next hero" "chatt chatt chatt"}.bento.active .bt.chatt{min-height:calc(100vh - 360px)}}
+@media (max-width:900px){.bento.active{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"att cls evt" "goal next hero" "chatt chatt chatt"}.bento.active .bt.mess{display:none}.bento.active .bt.chatt{min-height:calc(100vh - 360px)}}
 /* chats, EL, near */
 .chrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.chrow>div:first-child{flex:1;min-width:180px}
 .elg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
@@ -620,6 +620,7 @@ chat(){const at=attInfo(ATT),k=todayKey(),cl=TT[k]||[],n=cl[0],ev=EVENTS[0],nm=(
 <div class="card bt evt"><span class="k">Upcoming events</span>${nm(EVENTS.length,"")}<div class="mute sm">${ev?"Next: "+esc(ev[1])+" · "+esc(ev[0]):"No campus events listed yet"}</div><a href="#" class="tl" data-go="events">Open calendar →</a></div>
 <div class="card bt goal"><span class="k">Study goals done</span>${nm(60,"%")}<div class="bar a"><i style="width:60%"></i></div><a href="#" class="tl" data-go="plan">Open planner →</a></div>
 <div class="card bt next">${nowCard()}</div>
+<div class="card bt mess">${messHTML()}</div>
 </div>`},
 tt(){return`<div class="head"><div><div class="eyebrow">02 / Your week</div><h1>Timetable</h1><p>${esc(ttLabel())}${ttCur&&RVB[ttCur.b][1].length>1?` · <button class="btn" data-up>Change section</button>`:""}</p></div></div>
 <div class="tabs">${Object.keys(TT).map(d=>`<button class="btn" data-day="${d}" aria-pressed="${d==day}">${d}</button>`).join("")}</div>
@@ -1441,6 +1442,58 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.pbr){e.preventDefault();e.stopImmediatePropagation();const k=t.dataset.pbr;if(RVB[k][1].length==1){applySection(RVB[k][1][0],k,true);setStage("app")}else{pickB=k;forcePick=true;setStage("upload")}return}
  if(t.hasAttribute("data-pbrset")){e.preventDefault();e.stopImmediatePropagation();pickB="__none";forcePick=true;setStage("upload");return}
  if(t.hasAttribute("data-up")){e.preventDefault();e.stopImmediatePropagation();const b=ttCur?ttCur.b:branchCode(user.email);pickB=b&&RVB[b]&&RVB[b][1].length>1?b:"__none";forcePick=true;setStage("upload")}},true);
+
+</script>
+
+<style>
+.bt.mess{display:flex;flex-direction:column;gap:10px}
+.ms-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.ms-h b{font-size:clamp(20px,2.2vw,26px);letter-spacing:-.03em}.ms-h .mute{font-size:13px}
+.ms-tag{font:700 11px 'Space Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.ms-tag.live{background:#0C5238;color:#fff;border-color:transparent}
+.ms-l{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;font-size:14px;line-height:1.55}.ms-l li{break-inside:avoid;padding-left:12px;position:relative}.ms-l li:before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--brand)}
+.ms-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+@media (max-width:560px){.ms-l{columns:1}}
+</style>
+<script>
+/* Hostel mess menu, December 2026 (RVCE Boys Hostel), synced to IST */
+const MESS={
+Mon:{B:"Sprouts|Idly / Vada|Chutney / Sambar|Coffee / Milk",L:"Green salad|Chapati|Aloo gobi dry subzi|Channa dal tadka|Plain rasam / Papad|Butter milk / White rice",S:"Chocolate donut|Tea / Coffee",D:"Chapati|Fry bhindi dry|Dal tadka / Rasam|Puliyogare|White rice / Curd|Gulab jamun"},
+Tue:{B:"Banana cornflakes|Methi paratha|Aloo pallya|Red chutney|Coffee / Milk",L:"Green salad|Kadai vegetable|Kadi pakodi|Lemon rasam / Papad|Curd rice / White rice",S:"Veg spring roll|Tea / Coffee",D:"Chapati|Paneer burzi|Dal tadka|Veg soyabean pulao|Rasam / Curd|Steamed rice|Ice cream"},
+Wed:{B:"Bread jam|Poori|Saagu|Chutney|Coffee / Milk",L:"Green salad|Chapati|Chole masala|Pumpkin sambar|Rasam / Papad|Butter milk / White rice",S:"Onion bonda|Lemon tea|Coffee",D:"Chapati|Soya bean subzi|Masoor dal tadka|Lemon rice and chutney|Rasam / Curd|White rice|Rasmalai"},
+Thu:{B:"Fresh cut fruits|Set dosa|Coconut chutney|Veg saagu|Coffee / Milk",L:"Green salad|Chapati|Karamani subzi|Tomato rasam|Masala papad|Curd rice / White rice",S:"Peanut masala|Tea / Milk",D:"Chapati|Gobi manchurian|Channa dal tadka|Corn pulao|Rasam / Curd|White rice / Ice cream"},
+Fri:{B:"Bread butter|Rava idly|Chutney / Sambar|Coffee / Milk",L:"Kosambari|Chapati|Black channa palya|Drumstick sambar|Rasam / Papad|Butter milk / White rice",S:"Samosa|Badam milk|Coffee",D:"Chapati|Kadai paneer|Veg biryani|Rasam / Curd|Bengali sweet"},
+Sat:{B:"Cornflakes|Poori|Onion slice|Chana masala|Chutney|Coffee / Milk",L:"Green salad|Green moong subzi|Dal tadka|Rasam / Papad|Curd rice / White rice",S:"Pav bhaji|Tea / Coffee",D:"Chapati|Bisibele bath|Mixer|Chana dal tadka|Rasam / Curd|White rice|Carrot halwa"},
+Sun:{B:"Masala dosa|Aloo palya chutney / Sambar|Coffee / Milk",L:"Green salad|Methi paratha|Paneer butter masala|Vegetable biryani|Lemon rasam / Papad|White rice|Chocolate / Cone",S:"Biscuits|Bourbon|Tea",D:"Chapati|Rajma curry|Dal tadka|Rice bath|White rice / Curd"}};
+/* Meal windows are assumed (the menu PDF has no timings): edit here if the mess timings differ */
+const MEALS=[["B","Breakfast",420,570],["L","Lunch",720,870],["S","Snacks",990,1080],["D","Dinner",1170,1290]];
+const MDAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MFULL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
+let messAlt=false,messKey="",mday=null;
+const mfmt=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+String(mm).padStart(2,"0")+" "+ap};
+const mwin=k=>mfmt(MEALS[k][2])+" – "+mfmt(MEALS[k][3]);
+function istNow(d){const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(d||new Date()).map(x=>[x.type,x.value]));return{dow:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday),m:(+p.hour%24)*60+ +p.minute}}
+function messNow(d){const {dow,m}=istNow(d);let k=MEALS.findIndex(x=>m>=x[2]&&m<x[3]),live=k>=0,day=dow;
+ if(!live){k=MEALS.findIndex(x=>x[2]>m);if(k<0){k=0;day=(dow+1)%7}}
+ const nk=(k+1)%4,nday=k==3?(day+1)%7:day;
+ return{live,cur:{day:MDAYS[day],k,tom:day!=dow},nxt:{day:MDAYS[nday],k:nk,tom:nday!=dow},today:MDAYS[dow]}}
+const mitems=(day,k)=>MESS[day][MEALS[k][0]].split("|");
+function messHTML(){const s=messNow(),key=s.cur.day+s.cur.k+s.live;if(key!==messKey){messKey=key;messAlt=false}
+ const sel=messAlt?s.nxt:s.cur,live=!messAlt&&s.live,m=MEALS[sel.k];
+ const tag=live?"Now serving":(messAlt?"Coming up":"Up next"),when=sel.tom?(sel.day==MDAYS[(MDAYS.indexOf(s.today)+1)%7]?"Tomorrow":MFULL[sel.day]):"Today";
+ const nm=MEALS[s.nxt.k][1],cn=MEALS[s.cur.k][1];
+ return`<span class="k">Hostel mess · December 2026 menu</span>
+<div class="ms-h"><span class="ms-tag${live?" live":""}">${tag}</span><b>${m[1]}</b><span class="mute">${when} · ${mwin(sel.k)}</span></div>
+<ul class="ms-l">${mitems(sel.day,sel.k).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+<div class="ms-b"><button class="btn xs" data-messalt>${messAlt?"← Back to "+cn:"See "+nm+" menu →"}</button><button class="btn xs" data-messfull>View complete menu</button></div>`}
+V.mess=function(){const s=messNow();if(!mday)mday=s.today;
+ return`<div class="head"><div><div class="eyebrow">11 / Hostel mess</div><h1>Mess menu</h1><p>RVCE Boys Hostel · menu for the month of December 2026 · times in IST · <button class="btn" data-v="chat">← Back to home</button></p></div></div>
+<div class="tabs">${MDAYS.slice(1).concat("Sun").map(d=>`<button class="btn" data-mday="${d}" aria-pressed="${d==mday}">${d}</button>`).join("")}</div>
+<div class="stack">${MEALS.map((m,k)=>`<div class="card slot ${mday==s.today&&s.live&&s.cur.k==k?"now":""}"><time>${mwin(k).replace(" AM","").replace(" PM","")}</time><div><b>${m[1]}</b><div class="mute">${mitems(mday,k).map(esc).join(" · ")}</div></div><span class="pill">${m[1]}</span></div>`).join("")}</div>
+<p class="mute small" style="margin-top:14px">Meal timings are approximate. Menu may change; the hostel office has the final say.</p>`};
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-messalt],[data-messfull],[data-mday]");if(!t)return;e.preventDefault();e.stopImmediatePropagation();
+ if(t.hasAttribute("data-messalt")){messAlt=!messAlt;const c=document.querySelector(".bt.mess");if(c)c.innerHTML=messHTML();return}
+ if(t.hasAttribute("data-messfull")){mday=null;view="mess";render();scrollTo(0,0);return}
+ mday=t.dataset.mday;render()},true);
+setInterval(()=>{if(typeof stage==="undefined"||stage!=="app"||view!=="chat")return;const c=document.querySelector(".bt.mess");if(c)c.innerHTML=messHTML()},30000);
 
 </script>
 </body>
