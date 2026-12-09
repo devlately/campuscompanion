@@ -1313,7 +1313,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");
   if(stage=="home")setStage("home");
   let was=!!window.Clerk.user;
   window.Clerk.addListener(({user:u})=>{const now=!!u;if(now===was)return;was=now;applyClerkUser(u);
-   if(now&&stage=="login"){setStage("upload");notify("Signed in","Welcome to Campus Companion, "+user.name+".","check")}
+   if(now&&stage=="login"){setStage(ttReady?"app":"upload");notify("Signed in","Welcome to Campus Companion, "+user.name+".","check")}
    else if(!now&&stage=="app"){ttReady=false;setStage("home")}});
   if(stage=="login")mountSignIn();
  }catch(err){console.error("Clerk failed to load",err);if(stage=="login")mountSignIn()}};
@@ -1378,6 +1378,105 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");
 <script>
 /* Address the signed-in user by name in the Companion's opening message */
 (function(){const _vn=V.chat;V.chat=function(){const f=chat[0];if(f&&!f.me&&/^Hi [^!]{1,40}!/.test(f.h))f.h=f.h.replace(/^Hi [^!]{1,40}!/,"Hi "+esc(user.name)+"!");return _vn()}})();
+</script>
+
+<script>
+/* Timetable reader: PDF (pdf.js text positions) and images (Tesseract OCR) -> grid -> TT */
+(function(){
+ const DAYRX=/^(mon|tue|tues|wed|thu|thur|thurs|fri|sat)(day|sday|nesday|rsday|urday)?\.?$/i;
+ const DK={mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat"};
+ const dayKey=t=>{const m=String(t).trim().match(DAYRX);return m?DK[m[1].toLowerCase().slice(0,3)]:null};
+ const TRX=/(\d{1,2})\s*[:.]\s*(\d{2})\s*(am|pm)?|(?<![\d:.])(\d{1,2})\s*(am|pm)\b/ig;
+ function times(t){const r=[];let m;TRX.lastIndex=0;while((m=TRX.exec(t))){let h,mi;if(m[1]!==undefined){h=+m[1];mi=+m[2];if(mi>59||h>24)continue;const ap=(m[3]||"").toLowerCase();if(ap=="pm"&&h<12)h+=12;if(ap=="am"&&h==12)h=0}else{h=+m[4];mi=0;const ap=m[5].toLowerCase();if(ap=="pm"&&h<12)h+=12;if(ap=="am"&&h==12)h=0}r.push(h*60+mi)}return r}
+ const lab=m=>{let h=Math.floor(m/60),mm=m%60;if(h>12)h-=12;return h+":"+String(mm).padStart(2,"0")};
+ const BRK=/^(short\s*|lunch\s*|tea\s*|recess\s*)?(brea.?|lunch|recess|interval)\b|^[-–—\s]*$/i;
+ const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||10};
+ const cx=i=>i.x+i.w/2,cy=i=>i.y+i.h/2;
+ function cellText(its){its=[...its].sort((a,b)=>cy(a)-cy(b)||a.x-b.x);const hh=med(its.map(i=>i.h)),lines=[];
+  its.forEach(i=>{const L=lines[lines.length-1];if(L&&Math.abs(cy(i)-L.y)<hh*.6){L.t.push(i)}else lines.push({y:cy(i),t:[i]})});
+  return lines.map(L=>L.t.sort((a,b)=>a.x-b.x).map(i=>i.s.trim()).filter(Boolean).join(" ")).filter(Boolean)}
+ function build(day,sl,lines){const txt=lines.join(" ").replace(/\s+/g," ").trim();if(!txt||BRK.test(txt))return null;
+  const name=lines[0].trim(),detail=lines.slice(1).join(" · ");
+  return[lab(sl[0])+" – "+lab(sl[1]),name,detail,/\blab\b|laboratory|workshop|idea lab/i.test(txt)?"lab":"th"]}
+ function slotsFrom(heads){/* heads: [{x,w,t}] sorted by position -> [{s,e,c}] */
+  const raw=heads.map(h=>({h,tm:times(h.s)}));
+  return raw.map((r,i)=>{let s=r.tm[0],e=r.tm[1];if(s===undefined)return null;if(e===undefined){const n=raw[i+1]&&raw[i+1].tm[0];e=n!==undefined&&n>s?n:s+60}
+   if(e<=s)e+=12*60;if(s<8*60){s+=12*60;e+=12*60}else if(e<s)e+=12*60;return{s,e,c:cx(r.h)}}).filter(Boolean)}
+ function parse(items){
+  items=items.filter(i=>i.s&&i.s.trim());if(items.length<8)return null;
+  const dayIt=items.filter(i=>dayKey(i.s));
+  const tryRows=()=>{/* days as rows */
+   if(dayIt.length<3)return null;const xs=dayIt.map(cx),mx=med(xs);let col=dayIt.filter(i=>Math.abs(cx(i)-mx)<Math.max(i.h*4,40));
+   if(col.length<3)return null;col.sort((a,b)=>cy(a)-cy(b));const top=col[0];
+   const heads=items.filter(i=>times(i.s).length&&cy(i)<top.y&&top.y-cy(i)<i.h*8).sort((a,b)=>cx(a)-cx(b));
+   const hy=med(heads.map(cy));const H=heads.filter(i=>Math.abs(cy(i)-hy)<i.h*1.2);if(H.length<2)return null;
+   const sl=slotsFrom(H);if(sl.length<2)return null;
+   const T={};const bh=(col[col.length-1].y-col[0].y)/(col.length-1);
+   col.forEach((d,di)=>{const y0=di?(cy(col[di-1])+cy(d))/2:cy(d)-bh/2,y1=di<col.length-1?(cy(d)+cy(col[di+1]))/2:cy(d)+bh/2;const key=dayKey(d.s);
+    const cells=sl.map(()=>[]);items.forEach(i=>{if(i===d||cy(i)<y0||cy(i)>=y1||cx(i)<=cx(d)+d.w/2)return;let b=0,bd=1e9;sl.forEach((c,k)=>{const dd=Math.abs(cx(i)-c.c);if(dd<bd){bd=dd;b=k}});cells[b].push(i)});
+    cells.forEach((c,k)=>{if(!c.length)return;const r=build(key,[sl[k].s,sl[k].e],cellText(c));if(r)(T[key]=T[key]||[]).push(r)})});
+   return T};
+  const tryCols=()=>{/* days as columns */
+   if(dayIt.length<3)return null;const ys=dayIt.map(cy),my=med(ys);let row=dayIt.filter(i=>Math.abs(cy(i)-my)<i.h*1.5);if(row.length<3)return null;row.sort((a,b)=>cx(a)-cx(b));
+   const left=row[0],hdY=my;
+   const heads=items.filter(i=>times(i.s).length&&cy(i)>hdY&&cx(i)<cx(left)).sort((a,b)=>cy(a)-cy(b));
+   const hx=med(heads.map(cx));const H=heads.filter(i=>Math.abs(cx(i)-hx)<Math.max(i.w,30));if(H.length<2)return null;
+   const raw=H.map(h=>({h,tm:times(h.s)})).filter(r=>r.tm.length);
+   const sl=raw.map((r,i)=>{let s=r.tm[0],e=r.tm[1];if(e===undefined){const n=raw[i+1]&&raw[i+1].tm[0];e=n!==undefined&&n>s?n:s+60}if(e<=s)e+=720;if(s<480){s+=720;e+=720}return{s,e,c:cy(r.h)}});
+   const T={};const cw=(row[row.length-1].x-row[0].x)/(row.length-1);
+   row.forEach((d,di)=>{const x0=di?(cx(row[di-1])+cx(d))/2:cx(d)-cw/2,x1=di<row.length-1?(cx(d)+cx(row[di+1]))/2:cx(d)+cw/2;const key=dayKey(d.s);
+    const cells=sl.map(()=>[]);items.forEach(i=>{if(cx(i)<x0||cx(i)>=x1||cy(i)<=hdY+d.h)return;if(times(i.s).length&&cx(i)<cx(left)+0)return;let b=0,bd=1e9;sl.forEach((c,k)=>{const dd=Math.abs(cy(i)-c.c);if(dd<bd){bd=dd;b=k}});cells[b].push(i)});
+    cells.forEach((c,k)=>{if(!c.length)return;const r=build(key,[sl[k].s,sl[k].e],cellText(c));if(r)(T[key]=T[key]||[]).push(r)})});
+   return T};
+  const norm=T=>{if(!T)return null;const o={},ord={Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};Object.keys(T).sort((a,b)=>ord[a]-ord[b]).forEach(k=>{if(T[k].length)o[k]=T[k]});return Object.keys(o).length?o:null};
+  const A=norm(tryRows()),B=norm(tryCols()),n=t=>t?Object.values(t).reduce((a,b)=>a+b.length,0):0;
+  return n(A)>=n(B)?A:B}
+ /* PDF -> items */
+ async function pdfItems(buf,pdfjsLib){const pdf=await pdfjsLib.getDocument({data:buf}).promise;const pages=[];
+  for(let p=1;p<=Math.min(pdf.numPages,6);p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+   pages.push(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:vp.height-i.transform[5]-(i.height||Math.abs(i.transform[3])),w:i.width,h:i.height||Math.abs(i.transform[3])||10})))}
+  return pages}
+ window.TTReader={parse,pdfItems,times,dayKey};
+})();
+
+(function(){
+ const KEY="cc-tt",R=()=>$("#res");
+ const saved=LS.get(KEY,null);
+ if(saved&&saved.TT&&Object.keys(saved.TT).length){TT=saved.TT;tfile=saved.name||"your timetable";ttReady=true}
+ const save=()=>LS.set(KEY,{TT,name:tfile});
+ const msg=(h)=>{R().innerHTML=h};
+ const busy=t=>msg(`<div class="card" style="margin-top:14px"><b>Reading your timetable…</b><p class="mute" style="margin:6px 0 0" id="tt-prog">${esc(t||"This can take a few seconds.")}</p></div>`);
+ const prog=t=>{const e=$("#tt-prog");if(e)e.textContent=t};
+ const fail=why=>msg(`<div class="card" style="margin-top:14px"><b>Couldn’t read that timetable</b><p class="mute" style="margin:6px 0 10px">${esc(why)}</p><p class="mute small" style="margin:0">Tips: use a clear screenshot or the PDF from your college, with days and times in a grid. Or upload a CSV, one class per line: <code>Mon,9:00,Linear Algebra,Room 302</code>.</p></div>`);
+ function done(t,name){TT=t;tfile=name;save();
+  const n=Object.values(t).reduce((a,b)=>a+b.length,0);showRes(1,`Found ${n} classes across ${Object.keys(t).length} days. Check it looks right, then open your companion.`);
+  const b=document.querySelector("#res .card button");
+  if(b)b.insertAdjacentHTML("beforebegin",`<div class="sm" style="margin:0 0 14px;display:grid;gap:6px">${Object.entries(t).map(([d,l])=>`<div><b>${d}</b> · ${l.map(c=>esc(c[0])+" "+esc(c[1])).join(" · ")}</div>`).join("")}</div>`)}
+ async function pdfPages(f){await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  return TTReader.pdfItems(await f.arrayBuffer(),pdfjsLib)}
+ async function ocr(blob){await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+  const w=await Tesseract.createWorker("eng",1,{langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int",logger:m=>{if(m.status=="recognizing text")prog("Recognising text… "+Math.round(m.progress*100)+"%")}});
+  try{await w.setParameters({tessedit_pageseg_mode:"11"});const {data}=await w.recognize(blob);
+   return(data.words||[]).map(x=>({s:x.text,x:x.bbox.x0,y:x.bbox.y0,w:x.bbox.x1-x.bbox.x0,h:x.bbox.y1-x.bbox.y0}))}finally{await w.terminate()}}
+ async function scaled(f){const bm=await createImageBitmap(f),k=Math.min(1,2600/bm.width),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,"image/png"))}
+ async function pdfToImage(f){await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pg=await pdf.getPage(1),vp=pg.getViewport({scale:2.5}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;return new Promise(ok=>c.toBlob(ok,"image/png"))}
+ onFile=async function(f){if(!f)return;
+  try{
+   if(/\.csv$/i.test(f.name)||f.type=="text/csv"){const t=parseCSV(await f.text());return t?done(t,f.name):fail("No classes found. Each line should look like day,time,subject,room.")}
+   busy();let t=null;
+   if(/\.pdf$/i.test(f.name)||f.type=="application/pdf"){
+    const pages=await pdfPages(f);for(const it of pages){t=TTReader.parse(it);if(t)break}
+    if(!t&&pages.every(p=>p.length<8)){prog("This looks like a scanned PDF. Reading it as an image…");t=TTReader.parse(await ocr(await pdfToImage(f)))}
+   }else if(/^image\//.test(f.type)||/\.(png|jpe?g|webp|bmp)$/i.test(f.name)){
+    prog("Loading the image…");t=TTReader.parse(await ocr(await scaled(f)))
+   }else return fail("That file type isn’t supported. Upload a PDF, an image or a CSV.");
+   t?done(t,f.name):fail("I couldn’t find a days-and-times grid in that file.")
+  }catch(e){console.error(e);fail("Something went wrong while reading the file. Check your connection and try again.")}};
+ document.addEventListener("click",e=>{if(e.target.closest("[data-sample]"))try{localStorage.removeItem(KEY)}catch(x){}},true);
+ const _dl=doLogout;doLogout=function(){try{localStorage.removeItem(KEY)}catch(x){}TT=SAMPLE;tfile="sample";_dl()};
+})();
+
 </script>
 </body>
 
