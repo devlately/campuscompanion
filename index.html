@@ -612,14 +612,14 @@ function reply(t){t=t.toLowerCase();
 const V={
 chat(){const at=attInfo(ATT),k=todayKey(),cl=TT[k]||[],n=cl[0],ev=EVENTS[0],nm=(v,sfx)=>`<b class="big-n" data-n="${v}" data-s="${sfx}">${counted?v+sfx:"0"+sfx}</b>`;
  return`<div class="bento">
-<div class="card bt hero"><div class="eyebrow">01 / Today at RVCE</div><h1>Your campus, one chat away.</h1><p class="mute">${nextClass()}</p></div>
+<div class="card bt hero"><div class="eyebrow">01 / ${esc(nowInfo().greet)}</div><h1>Your campus, one chat away.</h1><p class="mute">${nextClass()}</p></div>
 <div class="card bt att"><span class="k">Attendance on SAP</span>${nm(ATT,"%").replace('class="big-n"','class="big-n att-'+at[0]+'"')}<div><div class="bar att-${at[0]}"><i style="width:${ATT}%"></i></div><div class="sm att-${at[0]}" style="margin-top:8px;font-weight:700">${at[1]}${attAsOf()}</div></div></div>
 <div class="card bt cls"><span class="k">Classes today · ${k}</span>${nm(cl.length,"")}<div class="mute sm">${cl.slice(0,2).map(c=>esc(c[1])).join(" · ")||"No classes today"}</div><a href="#" class="tl" data-go="tt">Full timetable →</a></div>
 <div class="card bt chatt"><span class="k">Companion</span><div class="msgs" id="msgs">${chat.map((m,i)=>`<div class="m ${m.me?"me":""} ${i==chat.length-1&&i>0?"new":""}">${m.me?esc(m.h):m.h}</div>`).join("")}</div>
 <div class="chips">${["Today’s timetable","Upcoming events","Nearest print shop","Hostel essentials","Make me a quiz"].map(c=>`<button class="btn" data-ask="${c}">${c}</button>`).join("")}</div></div>
 <div class="card bt evt"><span class="k">Upcoming events</span>${nm(EVENTS.length,"")}<div class="mute sm">${ev?"Next: "+esc(ev[1])+" · "+esc(ev[0]):"No campus events listed yet"}</div><a href="#" class="tl" data-go="events">Open calendar →</a></div>
 <div class="card bt goal"><span class="k">Study goals done</span>${nm(60,"%")}<div class="bar a"><i style="width:60%"></i></div><a href="#" class="tl" data-go="plan">Open planner →</a></div>
-<div class="card bt next"><span class="k">${n?"Next up":"Today"}</span>${n?`<div><div class="nx-t">${esc(n[0])}</div><div class="nx-n">${esc(n[1])}</div><div class="nx-d">${esc(n[2])}</div></div><button class="btn" data-v="tt">Open timetable</button>`:`<div class="nx-n">No classes today</div>`}</div>
+<div class="card bt next">${nowCard()}</div>
 </div>`},
 tt(){return`<div class="head"><div><div class="eyebrow">02 / Your week</div><h1>Timetable</h1><p>${tfile=="sample"?"ET · Physics Cycle · Sem I · Room TE 302 · W.E.F 07.09.2026":"Imported from "+esc(tfile)} · <button class="btn" data-up>Replace</button></p></div></div>
 <div class="tabs">${Object.keys(TT).map(d=>`<button class="btn" data-day="${d}" aria-pressed="${d==day}">${d}</button>`).join("")}</div>
@@ -1327,6 +1327,45 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");
 #clerk-signin button{width:auto;white-space:normal}
 #clerk-signin .cl-formButtonPrimary,#clerk-signin .cl-socialButtonsBlockButton{width:100%;justify-content:center;border-radius:12px}
 </style>
+
+<script>
+/* Time-aware companion: greeting, current period, breaks and next class follow the device clock */
+(function(){
+ const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+ const fmt=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+String(mm).padStart(2,"0")+" "+ap};
+ const toMin=(h,m)=>{h=+h;if(h<8)h+=12;return h*60+ +m};
+ function slot(c){const t=String(c[0]),r=[...t.matchAll(/(\d{1,2}):(\d{2})/g)];
+  if(/^till/i.test(t)&&r[0])return{s:9*60,e:toMin(r[0][1],r[0][2]),c};
+  if(!r.length)return null;const s=toMin(r[0][1],r[0][2]);let e=r[1]?toMin(r[1][1],r[1][2]):s+60;if(e<=s)e=s+60;return{s,e,c}}
+ const dayList=k=>((TT&&TT[k])||[]).map(slot).filter(Boolean).sort((a,b)=>a.s-b.s);
+ const nm=x=>esc(x.c[1]);
+ function nextOnLater(d){for(let i=1;i<=7;i++){const k=DAYS[(d.getDay()+i)%7],l=dayList(k);if(l.length)return{k,x:l[0],i}}return null}
+ function greet(d){const h=d.getHours();return h>=5&&h<12?"Good morning":h>=12&&h<17?"Good afternoon":h>=17&&h<21?"Good evening":"Good night"}
+ window.nowInfo=function(d){d=d||new Date();
+  const m=d.getHours()*60+d.getMinutes(),k=DAYS[d.getDay()],L=dayList(k),who=(typeof user!=="undefined"&&user.in&&user.name&&user.name!=="there")?", "+user.name:"";
+  const g=greet(d)+who;
+  const later=()=>{const n=nextOnLater(d);return n?(n.i==1?"tomorrow":n.k)+" at "+fmt(n.x.s)+", "+nm(n.x):null};
+  const laterCard=()=>{const n=nextOnLater(d);return n?{label:"Next up",t:(n.i==1?"Tomorrow":n.k)+" · "+fmt(n.x.s),n:n.x.c[1],d:n.x.c[2]}:{label:"Today",t:"",n:"No classes coming up",d:""}};
+  if(!L.length){const l=later();return{greet:g,line:"No classes today"+(l?". Next class: "+l:""),card:Object.assign(laterCard(),{label:"No classes today"})}}
+  const sat=k=="Sat";
+  const i=L.findIndex(x=>m>=x.s&&m<x.e);
+  if(i>=0){const x=L[i],nx=L[i+1];
+   const line=sat?"Saturday: classes, CIE and workshops till "+fmt(x.e)+" on II and IV Saturdays":"Now: "+nm(x)+" till "+fmt(x.e)+(nx?". Next: "+nm(nx)+" at "+fmt(nx.s):". Last period of the day");
+   return{greet:g,line,card:{label:"Now",t:fmt(x.s)+" – "+fmt(x.e),n:x.c[1],d:x.c[2]+(nx?" · Next: "+nx.c[1]+" at "+fmt(nx.s):"")}}}
+  if(m<L[0].s){const x=L[0];return{greet:g,line:"Next class: "+nm(x)+" at "+fmt(x.s),card:{label:"Next up",t:fmt(x.s)+" – "+fmt(x.e),n:x.c[1],d:x.c[2]}}}
+  const j=L.findIndex(x=>x.s>m);
+  if(j>0){const a=L[j-1],x=L[j],lunch=a.e>=12*60&&x.s<=15*60&&x.s-a.e>=45,nameB=lunch?"Lunch break":"Short break";
+   return{greet:g,line:nameB+" till "+fmt(x.s)+". Next class: "+nm(x)+" at "+fmt(x.s),card:{label:nameB,t:"Until "+fmt(x.s),n:x.c[1],d:"Next up · "+x.c[2]}}}
+  const l=later();
+  return{greet:g,line:"That’s all for today"+(l?". Next class: "+l:""),card:Object.assign(laterCard(),{label:"Done for today",d:"That’s all for today · "+(laterCard().d||"")})}};
+ window.nowCard=function(){const c=nowInfo().card;return`<span class="k">${esc(c.label)}</span><div><div class="nx-t">${esc(c.t)}</div><div class="nx-n">${esc(c.n)}</div><div class="nx-d">${esc(c.d)}</div></div><button class="btn" data-v="tt">Open timetable</button>`};
+ window.nextClass=function(){return nowInfo().line};
+ setInterval(()=>{if(typeof stage==="undefined"||stage!=="app"||typeof view==="undefined"||view!=="chat")return;
+  const i=nowInfo(),eb=document.querySelector(".bt.hero .eyebrow"),p=document.querySelector(".bt.hero p"),nx=document.querySelector(".bt.next");
+  if(eb)eb.textContent="01 / "+i.greet;if(p)p.innerHTML=i.line;if(nx)nx.innerHTML=nowCard()},30000);
+ const _wl=window.appWelcome;
+})();
+</script>
 </body>
 
 
