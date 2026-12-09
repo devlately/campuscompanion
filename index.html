@@ -1513,6 +1513,15 @@ setInterval(()=>{if(typeof stage==="undefined"||stage!=="app"||view!=="chat")ret
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatFocus&&view==="chat")setF(false)});
 })();
 </script>
+<style>
+/* Expanded-chat layout: a wrapping tile strip above a full-width chat; works at any width */
+.bento.active{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))!important;grid-template-areas:none!important}
+.bento.active .bt{grid-area:auto!important}
+.bento.active .bt.chatt{grid-column:1/-1!important;order:9}
+.bento.active .bt.mess{display:none!important}
+.bento.active .bt .k{white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;font-size:10px;letter-spacing:.03em}
+.bento.active .bt.hero{grid-column:span 2}
+</style>
 </body>
 
 
