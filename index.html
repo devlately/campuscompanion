@@ -693,7 +693,7 @@ function todayKey(){const k=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date
 function nextClass(){const s=TT[todayKey()][0];if(s&&todayKey()=="Sat"&&s[3]=="exp"&&s[1].startsWith("II"))return"Saturday: classes, CIE and workshops till 1:30 PM on II and IV Saturdays";return s?`Next class: ${esc(s[1])} at ${esc(s[0])}${s[2]?", "+esc(s[2].split("· ").pop()):""}`:"No classes today"}
 function featBody(){const f=FEATS[feat];return`<h3>${f[0]}</h3><p class="mute">${f[1]}</p><div class="pv">${f[2]}</div>`}
 const G={
-login:()=>`<div class="card login"><h1>Log in</h1><p class="mute" style="margin:0 0 14px">Use the email your college gave you.</p><div id="clerk-signin"><p class="mute small" id="clerk-wait">Loading secure sign-in…</p></div><p class="small"><a href="#" class="tl" data-backhome>← Back to home</a></p></div>`,
+login:()=>`<div class="card login"><div id="clerk-signin"><p class="mute small" id="clerk-wait">Loading secure sign-in…</p></div><p class="small"><a href="#" class="tl" data-backhome>← Back to home</a></p></div>`,
 home:()=>`<section class="hero"><div class="wm" aria-hidden="true"></div><div class="eyebrow">${user.in?"Welcome, "+esc(user.name):"Welcome to Campus Companion"}</div><h1 class="hx4" aria-label="Your four years, one place."><span class="l1" aria-hidden="true">Your <em>four</em> years,</span><span class="l2" aria-hidden="true">one place.</span></h1><p class="lead">Campus Companion keeps your classes, events, people, portals and study goals together, from your first week to placements.</p>
 <div class="eyebrow" style="margin-bottom:10px">Choose your campus</div><div class="campuses">${CAMPUSES.map(c=>`<button class="camp" data-camp="${c[0]}" data-cursor-label="Select ${c[0]}" aria-pressed="${c[0]==campus}"><b>${c[0]}</b><span>${c[1]}</span></button>`).join("")}</div>
 <button class="btn pri big" data-begin data-cursor-label="Begin">Begin your journey</button></section>
@@ -1289,7 +1289,10 @@ function mountSignIn(){
  const el=document.getElementById("clerk-signin");if(!el)return;
  if(!clerkReady){el.innerHTML='<p class="err">Sign-in could not load. Check your connection and refresh.</p>';return}
  if(window.Clerk.user)return;
- el.innerHTML="";window.Clerk.mountSignIn(el,{routing:"virtual",appearance:{variables:{colorPrimary:"#252629",borderRadius:"12px",fontFamily:"Inter,system-ui,sans-serif"},elements:{rootBox:{width:"100%"},cardBox:{boxShadow:"none",width:"100%"},card:{boxShadow:"none",background:"transparent",border:"0",padding:"0"}}}})}
+ el.innerHTML="";const cs=getComputedStyle(document.body),rs=getComputedStyle(document.documentElement);
+ const ink=cs.color,mute=(rs.getPropertyValue("--mute")||"").trim()||ink,bg=(rs.getPropertyValue("--bg")||"").trim()||"#fff";
+ window.Clerk.mountSignIn(el,{routing:"virtual",appearance:{variables:{colorPrimary:ink,colorText:ink,colorTextSecondary:mute,colorTextOnPrimaryBackground:bg,colorBackground:"transparent",colorInputBackground:"rgba(127,127,127,.14)",colorInputText:ink,colorNeutral:ink,borderRadius:"12px",fontFamily:"Inter,system-ui,sans-serif",fontSize:"15px"},elements:{rootBox:{width:"100%"},cardBox:{boxShadow:"none",width:"100%",background:"transparent",border:"0"},card:{boxShadow:"none",background:"transparent",border:"0",padding:"0"},footer:{background:"transparent",backgroundImage:"none"},footerAction:{background:"transparent"},footerActionText:{color:mute},formButtonPrimary:{boxShadow:"none",backgroundImage:"none"},socialButtonsBlockButton:{border:"1px solid rgba(127,127,127,.35)",background:"transparent"},dividerLine:{background:"rgba(127,127,127,.35)"},formFieldInput:{border:"1px solid rgba(127,127,127,.35)"}}}})}
+new MutationObserver(()=>{const el=document.getElementById("clerk-signin");if(el&&clerkReady&&!window.Clerk.user&&stage=="login"){try{window.Clerk.unmountSignIn(el)}catch(e){}mountSignIn()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 const _ssClerk=setStage;
 setStage=function(x){
  if(x=="login"&&clerkReady&&window.Clerk.user){x=ttReady?"app":"upload"}
@@ -1315,6 +1318,14 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");
  sc.onerror=()=>{if(stage=="login")mountSignIn()};
  document.head.appendChild(sc)})();
 </script>
+<style>
+/* Isolate Clerk widget from site-wide text shadows, animations and .login rules */
+#clerk-signin,#clerk-signin *{text-shadow:none!important;animation:none!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#clerk-signin label{display:revert;margin:0;font-size:13px;font-weight:600}
+#clerk-signin h1{font-size:22px;margin:0;letter-spacing:-.02em}
+#clerk-signin button{width:auto;white-space:normal}
+#clerk-signin .cl-formButtonPrimary,#clerk-signin .cl-socialButtonsBlockButton{width:100%;justify-content:center;border-radius:12px}
+</style>
 </body>
 
 
