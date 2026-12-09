@@ -372,7 +372,7 @@ a.btn{display:inline-block;text-decoration:none}
 @media (max-width:820px){.slot{grid-template-columns:96px 1fr}.nf{top:112px}}
 
 /* ===== Round 7: bento Companion page, Inter 700 headlines ===== */
-.bento{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);grid-template-areas:"hero hero att cls" "chatt chatt evt goal" "chatt chatt next next" "chatt chatt mess mess"}
+.bento{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);grid-template-areas:"hero hero att cls" "chatt chatt evt goal" "chatt chatt next mess"}
 .bt.hero{grid-area:hero}.bt.att{grid-area:att}.bt.cls{grid-area:cls}.bt.chatt{grid-area:chatt}.bt.evt{grid-area:evt}.bt.goal{grid-area:goal}.bt.next{grid-area:next}.bt.mess{grid-area:mess}
 .bt{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:22px;min-width:0}
 .bento>.card:hover{transform:translateY(-3px);border-color:var(--link)}
@@ -1104,7 +1104,7 @@ document.addEventListener("change",async e=>{const t=e.target,id=t.id;
 </script>
 <script>
 /* ===== Round 10: account panel, chat history + active layout, EL guide, events near me ===== */
-let ttReady=false,chatActive=false,curId=null,CHATS=LS.get("cc-chats",[]),LISTED=LS.get("cc-listed",[]),ELB=LS.get("cc-elb",[]),NEV=LS.get("cc-nev",[]);
+let ttReady=false,chatActive=false,chatFocus=false,curId=null,CHATS=LS.get("cc-chats",[]),LISTED=LS.get("cc-listed",[]),ELB=LS.get("cc-elb",[]),NEV=LS.get("cc-nev",[]);
 const GREET=chat[0].h;
 const _ss=setStage;setStage=function(x){if(x=="app")ttReady=true;_ss(x);document.body.classList.toggle("in",!!user.in);closePanel()};
 function beginJourney(){if(!user.in)setStage("login");else setStage(ttReady?"app":"upload")}
@@ -1132,7 +1132,7 @@ function flipFrom(first){document.querySelectorAll(".bento>.bt").forEach(el=>{co
 ask=function(t){if(!t||!t.trim())return;const first=(view=="chat"&&!chatActive&&!matchMedia("(prefers-reduced-motion:reduce)").matches)?tileRects():null;if(!curId)curId="c"+Date.now();chatActive=true;
  chat.push({me:1,h:t});chat.push({me:0,h:'<span class="dots"><i></i><i></i><i></i></span>',typing:1});const i=chat.length-1;cbOpen=true;if(view=="chat"){render();if(first)flipFrom(first)}updateCb();
  setTimeout(()=>{chat[i]={me:0,h:reply(t)};saveChat();if(view=="chat")render();updateCb()},700)};
-const _vc=V.chat;V.chat=function(){let h=_vc();h=h.replace('<span class="k">Companion</span>','<div class="cth"><span class="k">Companion</span><span><button class="btn xs" data-newchat>New chat</button><button class="btn xs dk" data-go="chats">Previous chats</button></span></div>');return chatActive?h.replace('<div class="bento">','<div class="bento active">'):h};
+const _vc=V.chat;V.chat=function(){let h=_vc();h=h.replace('<span class="k">Companion</span>','<div class="cth"><span class="k">Companion</span><span><button class="btn xs" data-newchat>New chat</button><button class="btn xs dk" data-go="chats">Previous chats</button></span></div>');return chatActive&&chatFocus?h.replace('<div class="bento">','<div class="bento active">'):h};
 V.chats=function(){return`<div class="head"><div><div class="eyebrow">10 / Previous chats</div><h1>Your chats with Companion</h1><p>Pick up a conversation where you left off</p></div></div>
 <div class="row" style="margin-bottom:16px"><button class="btn pri" data-newchat>Start a new chat</button></div>
 <div class="stack">${CHATS.length?CHATS.map(c=>`<div class="card chrow"><div><b>${esc(String(c.title).replace(/<[^>]+>/g,""))}</b><div class="mute sm">${new Date(c.t).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})} · ${c.msgs.length} messages</div></div><button class="btn pri" data-copen="${c.id}">Open</button><button class="btn" data-cdel="${c.id}">Delete</button></div>`).join(""):'<p class="mute">No saved chats yet. Ask the Companion something and it will show up here.</p>'}</div>`};
@@ -1285,7 +1285,7 @@ function applyClerkUser(u){
  if(!u){user={name:"there",in:false};return}
  const em=(u.primaryEmailAddress&&u.primaryEmailAddress.emailAddress)||"";
  const n=u.firstName||em.split("@")[0].split(/[._\d]/)[0]||"there";
- user={name:n.charAt(0).toUpperCase()+n.slice(1),email:em,in:true};campus=campusFromEmail(em)}
+ user={name:n.charAt(0).toUpperCase()+(n==n.toUpperCase()?n.slice(1).toLowerCase():n.slice(1)),email:em,in:true};campus=campusFromEmail(em)}
 function mountSignIn(){
  const el=document.getElementById("clerk-signin");if(!el)return;
  if(!clerkReady){el.innerHTML='<p class="err">Sign-in could not load. Check your connection and refresh.</p>';return}
@@ -1450,9 +1450,10 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 .ms-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.ms-h b{font-size:clamp(20px,2.2vw,26px);letter-spacing:-.03em}.ms-h .mute{font-size:13px}
 .ms-tag{font:700 11px 'Space Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
 .ms-tag.live{background:#0C5238;color:#fff;border-color:transparent}
-.ms-l{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;font-size:14px;line-height:1.55}.ms-l li{break-inside:avoid;padding-left:12px;position:relative}.ms-l li:before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--brand)}
+.ms-l{list-style:none;margin:0;padding:0;columns:1;column-gap:20px;font-size:14px;line-height:1.55}.ms-l li{break-inside:avoid;padding-left:12px;position:relative}.ms-l li:before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--brand)}
 .ms-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
-@media (max-width:560px){.ms-l{columns:1}}
+@media (max-width:900px){.ms-l{columns:2}}@media (max-width:560px){.ms-l{columns:1}}
+.bento.active .bt .k{white-space:normal;overflow-wrap:anywhere;font-size:10.5px;letter-spacing:.03em}
 </style>
 <script>
 /* Hostel mess menu, December 2026 (RVCE Boys Hostel), synced to IST */
@@ -1495,6 +1496,22 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  mday=t.dataset.mday;render()},true);
 setInterval(()=>{if(typeof stage==="undefined"||stage!=="app"||view!=="chat")return;const c=document.querySelector(".bt.mess");if(c)c.innerHTML=messHTML()},30000);
 
+</script>
+
+<script>
+/* Expanded chat layout lasts only while the chat has focus; clicking elsewhere returns the bento grid */
+(function(){
+ const setF=v=>{if(chatFocus===v)return;chatFocus=v;if(typeof view!=="undefined"&&view==="chat"&&chatActive)render()};
+ const _ask=ask;ask=function(t){_ask(t);if(t&&t.trim())chatFocus=true};
+ const _nc=newChat;newChat=function(){chatFocus=false;_nc()};
+ const _lc=loadChat;loadChat=function(id){_lc(id);chatFocus=true;if(view==="chat")render()};
+ document.addEventListener("click",e=>{if(!chatActive||view!=="chat")return;
+  const inChat=e.target.closest&&e.target.closest(".bt.chatt,.cb,.cbp");
+  if(inChat&&!e.target.closest("[data-newchat],[data-go]")){setF(true);return}
+  if(!inChat)setF(false)});
+ document.addEventListener("focusin",e=>{if(chatActive&&view==="chat"&&e.target.closest&&e.target.closest(".cbf"))setF(true)});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatFocus&&view==="chat")setF(false)});
+})();
 </script>
 </body>
 
