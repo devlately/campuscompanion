@@ -1304,7 +1304,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");
 (function(){
  const sc=document.createElement("script");sc.async=true;sc.crossOrigin="anonymous";
  sc.setAttribute("data-clerk-publishable-key",CLERK_PK);
- sc.src="https://"+CLERK_HOST+"/npm/@clerk/clerk-js@5/dist/clerk.browser.js";
+ sc.src="https://"+CLERK_HOST+"/npm/@clerk/clerk-js@6/dist/clerk.browser.js";
  sc.onload=async()=>{try{
   await window.Clerk.load();clerkReady=true;
   applyClerkUser(window.Clerk.user);document.body.classList.toggle("in",!!user.in);
