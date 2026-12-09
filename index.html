@@ -1302,11 +1302,13 @@ const _logoutOld=doLogout;
 doLogout=async function(){try{if(window.Clerk&&window.Clerk.user)await window.Clerk.signOut()}catch(e){}_logoutOld()};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");if(t&&window.Clerk&&window.Clerk.user){e.stopImmediatePropagation();doLogout()}},true);
 (function(){
- const sc=document.createElement("script");sc.async=true;sc.crossOrigin="anonymous";
- sc.setAttribute("data-clerk-publishable-key",CLERK_PK);
- sc.src="https://"+CLERK_HOST+"/npm/@clerk/clerk-js@6/dist/clerk.browser.js";
- sc.onload=async()=>{try{
-  await window.Clerk.load();clerkReady=true;
+ const load=(src,attrs)=>new Promise((ok,no)=>{const x=document.createElement("script");x.async=true;x.crossOrigin="anonymous";Object.entries(attrs||{}).forEach(([k,v])=>x.setAttribute(k,v));x.src=src;x.onload=ok;x.onerror=no;document.head.appendChild(x)});
+ const base="https://"+CLERK_HOST+"/npm/@clerk/";
+ const boot=async()=>{try{
+  await load(base+"ui@1/dist/ui.browser.js");
+  await load(base+"clerk-js@6/dist/clerk.browser.js",{"data-clerk-publishable-key":CLERK_PK});
+  await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});clerkReady=true;
+
   applyClerkUser(window.Clerk.user);document.body.classList.toggle("in",!!user.in);
   if(stage=="home")setStage("home");
   let was=!!window.Clerk.user;
@@ -1315,8 +1317,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");
    else if(!now&&stage=="app"){ttReady=false;setStage("home")}});
   if(stage=="login")mountSignIn();
  }catch(err){console.error("Clerk failed to load",err);if(stage=="login")mountSignIn()}};
- sc.onerror=()=>{if(stage=="login")mountSignIn()};
- document.head.appendChild(sc)})();
+ boot()})();
 </script>
 <style>
 /* Isolate Clerk widget from site-wide text shadows, animations and .login rules */
