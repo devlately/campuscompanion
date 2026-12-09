@@ -694,9 +694,8 @@ function todayKey(){const k=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date
 function nextClass(){const s=TT[todayKey()][0];if(s&&todayKey()=="Sat"&&s[3]=="exp"&&s[1].startsWith("II"))return"Saturday: classes, CIE and workshops till 1:30 PM on II and IV Saturdays";return s?`Next class: ${esc(s[1])} at ${esc(s[0])}${s[2]?", "+esc(s[2].split("· ").pop()):""}`:"No classes today"}
 function featBody(){const f=FEATS[feat];return`<h3>${f[0]}</h3><p class="mute">${f[1]}</p><div class="pv">${f[2]}</div>`}
 const G={
-login:()=>`<div class="card login"><div id="clerk-signin"><p class="mute small" id="clerk-wait">Loading secure sign-in…</p></div><p class="small"><a href="#" class="tl" data-backhome>← Back to home</a></p></div>`,
+login:()=>`<div class="card login"><p class="mute small" style="margin:0 0 6px">Sign in with your RVCE college email only (name.branch26@rvce.edu.in).</p><div class="err" id="login-err" role="alert"></div><div id="clerk-signin"><p class="mute small" id="clerk-wait">Loading secure sign-in…</p></div><p class="small"><a href="#" class="tl" data-backhome>← Back to home</a></p></div>`,
 home:()=>`<section class="hero"><div class="wm" aria-hidden="true"></div><div class="eyebrow">${user.in?"Welcome, "+esc(user.name):"Welcome to Campus Companion"}</div><h1 class="hx4" aria-label="Your four years, one place."><span class="l1" aria-hidden="true">Your <em>four</em> years,</span><span class="l2" aria-hidden="true">one place.</span></h1><p class="lead">Campus Companion keeps your classes, events, people, portals and study goals together, from your first week to placements.</p>
-<div class="eyebrow" style="margin-bottom:10px">Choose your campus</div><div class="campuses">${CAMPUSES.map(c=>`<button class="camp" data-camp="${c[0]}" data-cursor-label="Select ${c[0]}" aria-pressed="${c[0]==campus}"><b>${c[0]}</b><span>${c[1]}</span></button>`).join("")}</div>
 <button class="btn pri big" data-begin data-cursor-label="Begin">Begin your journey</button></section>
 <section class="sec"><h2>Everything you need, in one app</h2><p class="mute">Tap a feature to see it in action.</p><div class="featbox"><div class="ftabs">${FEATS.map((f,i)=>`<button data-feat="${i}" data-cursor-label="Preview" aria-pressed="${i==feat}">${f[0]}</button>`).join("")}</div><div class="card pvc" id="pvc">${featBody()}</div></div></section>
 <section class="sec"><h2>Your four-year journey</h2><p class="mute">Campus Companion grows with you, year by year.</p><div class="years">${YEARS.map(y=>`<div class="card yr"><span class="pill">${y[0]}</span><h3>${y[1]}</h3><p>${y[2]}</p></div>`).join("")}</div></section>
@@ -1279,7 +1278,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 /* Clerk authentication. Publishable key is public by design; never put the secret key in this file. */
 const CLERK_PK="pk_test_ZHluYW1pYy1tYW1tYWwtNzE3OC5jbGVyay5hY2NvdW50cy5kZXYk";
 const CLERK_HOST=atob(CLERK_PK.split("_")[2]).slice(0,-1);
-let clerkReady=false;
+let clerkReady=false;const rvceOk=u=>{const e=((u&&u.primaryEmailAddress&&u.primaryEmailAddress.emailAddress)||"").toLowerCase();return/@rvce\.edu\.in$/.test(e)};let loginMsg="";
 const campusFromEmail=em=>{const dm=(em.split("@")[1]||"").toLowerCase();return dm.startsWith("rvce")?"RVCE":dm.startsWith("bmsce")?"BMSCE":dm.startsWith("pes")?"PES University":dm.startsWith("msrit")?"MSRIT":campus};
 function applyClerkUser(u){
  if(!u){user={name:"there",in:false};return}
@@ -1310,10 +1309,11 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-logout]");
   await load(base+"clerk-js@6/dist/clerk.browser.js",{"data-clerk-publishable-key":CLERK_PK});
   await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});clerkReady=true;
 
+  if(window.Clerk.user&&!rvceOk(window.Clerk.user)){try{await window.Clerk.signOut()}catch(e){}}
   applyClerkUser(window.Clerk.user);document.body.classList.toggle("in",!!user.in);
   if(stage=="home")setStage("home");
   let was=!!window.Clerk.user;
-  window.Clerk.addListener(({user:u})=>{const now=!!u;if(now===was)return;was=now;applyClerkUser(u);
+  window.Clerk.addListener(async({user:u})=>{const now=!!u;if(now===was)return;if(u&&!rvceOk(u)){was=false;loginMsg="Only RVCE college emails (@rvce.edu.in) can sign in. Please use yours.";try{await window.Clerk.signOut()}catch(e){}applyClerkUser(null);document.body.classList.remove("in");setStage("login");const er=document.getElementById("login-err");if(er)er.textContent=loginMsg;notify("Use your college email","Only @rvce.edu.in emails can sign in.","bell");return}was=now;applyClerkUser(u);
    if(now&&stage=="login"){setStage(ttReady?"app":"upload");notify("Signed in","Welcome to Campus Companion, "+user.name+".","check")}
    else if(!now&&stage=="app"){ttReady=false;setStage("home")}});
   if(stage=="login")mountSignIn();
