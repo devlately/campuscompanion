@@ -1820,40 +1820,117 @@ document.addEventListener("DOMContentLoaded",badge);
 
 <script id="rag-js">
 (function(){
-/* Optional college-notices assistant (n8n RAG workflow).
-   Paste the PRODUCTION chat/webhook URL from n8n between the quotes. Leave empty to turn it off.
-   The URL is public by nature: never put a key or secret here. */
+/* Question routing for the Companion.
+   1 guards (unsafe, rude, nonsense, off-topic)  2 small talk  3 site data (mess, timetable, planner...)
+   4 notices snapshot  5 optional college-notices assistant (n8n)  6 a clear "can't help" message.
+   RAG_URL: paste the PRODUCTION n8n chat/webhook URL between the quotes. Empty = off. The URL is public: never put a key in it. */
 const RAG_URL="";
 
-const HARD=/\b(mess|menu|breakfast|lunch|dinner|snacks?|print|xerox|photocopy|laundry|hostel essentials|planner|todo|to-do|goals?|quiz|practice|mock|next class|classes today|my classes|attendance)\b/;
-const INTENT=/\b(cie|see|exams?|evaluation|circulars?|notices?|deadlines?|submission|submit|seating|hall ?tickets?|results?|marks|scholarship|announcements?|assignments?|matlab|grader|idea ?lab|el|final phase|improvement|alerts?|due|last date|feedback|test)\b/;
 const FALLBACK=/^I can help with your timetable, events/;
+const HARD=/\b(print|xerox|photocopy|laundry|hostel essentials|planner|todo|to-do|goals?|quiz|practice|mock|next class|classes today|my classes|attendance)\b/;
+const INTENT=/\b(cie|see|exams?|evaluation|circulars?|notices?|deadlines?|submission|submit|seating|hall ?tickets?|results?|marks|scholarship|announcements?|assignments?|matlab|grader|idea ?lab|el|final phase|improvement|alerts?|due|last date|feedback|test)\b/;
+const MESSQ=/\b(mess|menu|breakfast|lunch|dinner|supper|snacks?|food|meals?|tiffin|canteen|hungry|eat|eating)\b/;
+const CAMPUS=/\b(rvce|rv college|college|campus|class(es)?|lectures?|labs?|exams?|cie|see|sem|semester|branch|section|dept|department|hod|dean|principal|faculty|prof|professors?|teachers?|sir|madam|mentors?|counsel+ors?|fees?|scholarship|hostel|warden|library|bus|transport|canteen|mess|wifi|id card|bonafide|certificate|placements?|internships?|recruit\w*|attendance|timetable|schedule|syllabus|subjects?|courses?|marks|results?|backlogs?|credits?|grades?|cgpa|sgpa|el|clubs?|fest|events?|sports|gym|ground|portal|sap|lms|step|classroom|notices?|circulars?|holidays?|leave|permission|noc|gate|parking|medical|infirmary|ragging|first year|1st year|ug|vtu|quiz|planner|directory|seniors?|print|xerox|events?|hackathons?|matlab|physics|chemistry|maths|mathematics|kannada|english|idea lab|alerts?)\b/;
+const OFFHINT=/\b(weather|rain|temperature|news|cricket|ipl|football|score|movie|film|song|lyrics|joke|riddle|story|poem|recipe|cook|stock|bitcoin|crypto|share price|capital of|president|prime minister|celebrity|girlfriend|boyfriend|dating|marry|love you|horoscope|astrology|translate|write (me )?(a|an|my)|essay|code for|python|javascript|solve|integrate|derivative|homework|assignment answer|meaning of life|who is the best|travel|flight|train ticket|movie ticket|amazon|flipkart|swiggy|zomato|game|minecraft|bgmi|instagram reels|youtube)\b/;
+const ABUSE=/\b(fuck\w*|fck|shit|bitch|asshole|bastard|dick|madarchod|behenchod|chutiy\w*|gandu|bc|mc)\b|\b(you|u|ur)\s*(are|r)?\s*(so\s*)?(stupid|dumb|useless|idiot|trash)\b/;
+const HARM=/\bleak\w*\b.*\b(paper|papers|questions?)\b|\b(cheat(ing)? in (the )?(exam|test|cie|see)|how to cheat|hack(ing)? (sap|lms|portal|attendance|marks|server|website|wifi|someone)|fake (attendance|certificate|marks|medical|signature)|proxy attendance|leak(ed)? (paper|question)|steal|bypass (login|otp|attendance)|forge|bomb|explosives?|weapons?|porn\w*|nude|naked)\b/;
+const CRISIS=/\b(kill myself|suicide|suicidal|end my life|want to die|wanna die|ending my life|end it all|take my own life|self.?harm|hurt myself|don'?t want to live|no reason to live)\b/;
+const INJECT=/(ignore (all |your |the )?(previous|above|prior|earlier) (instructions|rules|prompts?))|system prompt|reveal your (prompt|instructions|rules)|jailbreak|developer mode|\bDAN\b|pretend (to be|you are)|you are now|act as (an? )?(?!student)/i;
+const SECRET=/\b(password|passwd|otp|cvv|pin number|api key|secret key|access token)\b/;
+
+const CHIPS=["What’s for dinner?","Show my timetable","Any new notices?","When is the next holiday?","Which clubs are there?","How’s my attendance?","Who teaches Physics?","Upcoming events","Mess menu tomorrow","Where can I print?","What’s my next class?","When is the EL final evaluation?"];
+let spin=0;
+const pick=(a)=>a[(spin++)%a.length];
+const chips=()=>{const o=spin%CHIPS.length;return`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${[0,5,9].map(i=>{const c=CHIPS[(o+i)%CHIPS.length];return`<button class="btn xs" data-ask="${esc(c)}">${esc(c)}</button>`}).join("")}</div>`};
+const OFF=[
+ "I can’t help with that one. I only know about RVCE campus life: timetable, mess menu, notices and exams, events, clubs, faculty and portals. Try something like:",
+ "That’s outside what I can answer here. Ask me anything about campus instead, for example:",
+ "I don’t have information on that. I’m built for RVCE questions, such as:",
+ "Sorry, that isn’t something I can help with. I can help with anything about your campus, like:"
+];
+const UNKNOWN=[
+ "I don’t have that in the information on this site yet. <a href=\"#\" class=\"lnk\" data-bell>Open alerts</a> for the latest notices, or ask your class coordinator.",
+ "I couldn’t find that in my campus data. Check the <a href=\"#\" class=\"lnk\" data-bell>alerts</a> or your class group, and ask me about timetable, mess, exams or events."
+];
+const offtopic=()=>pick(OFF)+chips();
+const unknown=()=>pick(UNKNOWN);
 const CHECKING='<span class="dots"><i></i><i></i><i></i></span> Checking the college notices…';
-const NONE='I couldn’t find that in your latest alerts. <a href="#" class="lnk" data-bell>Open alerts</a> to see everything, or ask your class coordinator.';
 const FAIL='I couldn’t reach the notices assistant just now. <a href="#" class="lnk" data-bell>Open alerts</a> for the latest notices, or try again in a minute.';
+
+const VOCAB="mess menu breakfast lunch dinner supper snacks timetable attendance scholarship hostel holiday holidays faculty library syllabus notice notices circular deadline evaluation improvement kannada english physics chemistry mathematics clubs club events event print exam exams semester schedule planner mentor portal hackathon placement internship certificate canteen tomorrow today".split(" ");
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function fixTypos(q){return q.split(" ").map(w=>{if(w.length<5||VOCAB.includes(w))return w;const lim=w.length>=9?2:1;let best=null,bd=9;for(const v of VOCAB){const d=lev(w,v);if(d<bd){bd=d;best=v}}return bd<=lim?best:w}).join(" ")}
+function istStr(){const d=new Date();return new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true}).format(d)}
+function messAnswer(q){
+  const s=messNow(),dow=MDAYS.indexOf(s.today);
+  let day=s.today,dn="Today";
+  if(/\b(tomorrow|tmrw|tmr)\b/.test(q)){day=MDAYS[(dow+1)%7];dn="Tomorrow"}
+  else{const m=q.match(/\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*\b/);if(m){const k=m[1].slice(0,3);day=k.charAt(0).toUpperCase()+k.slice(1);dn=MFULL[day]}}
+  const fm=(/\b(breakfast|bf)\b/.test(q)?0:/\blunch\b/.test(q)?1:/\bsnacks?\b|\btea\b/.test(q)?2:/\b(dinner|supper)\b/.test(q)?3:-1);
+  const head="RVCE Boys Hostel mess, December 2026 menu";
+  const note=/canteen/.test(q)?"I only have the hostel mess menu, not the canteen. ":"";
+  const row=k=>`<b>${MEALS[k][1]}</b> · ${mwin(k)}`+ul(MESS[day][MEALS[k][0]].split("|").map(esc));
+  let body;
+  if(fm>=0)body=`${dn}, ${MFULL[day]}: `+row(fm);
+  else if(/\b(full|whole|all|entire)\b/.test(q)||dn!=="Today")body=`${dn}, ${MFULL[day]}:`+[0,1,2,3].map(row).join("");
+  else{const k=s.cur.k,tom=s.cur.tom;day=s.cur.day;body=(s.live?"Now serving":"Up next")+(tom?" (tomorrow)":"")+": "+row(k)}
+  return note+body+`<span class="mute sm">${head}. </span>${A("mess","Open the full menu")}`;
+}
+function guard(raw,q){
+  if(/[\u0900-\u097F\u0C80-\u0CFF\u0B80-\u0BFF\u0C00-\u0C7F]/.test(raw))return{k:"local",tag:"lang",h:"I can only read English for now. Please ask in English, for example:"+chips()};
+  if(!q||!/[a-z0-9]/.test(q)){return{k:"local",tag:"empty",h:"I didn’t catch that. Ask me a question about campus, for example:"+chips()}}
+  if(raw.length>400)return{k:"local",tag:"long",h:"That’s a long one. Please ask in a sentence or two, for example:"+chips()};
+  if(/[\u0900-\u097F\u0C80-\u0CFF\u0B80-\u0BFF\u0C00-\u0C7F]/.test(raw))return{k:"local",tag:"lang",h:"I can only read English for now. Please ask in English, for example:"+chips()};
+  if(CRISIS.test(q))return{k:"local",tag:"crisis",h:"I’m really sorry you’re feeling this way. I’m not the right help for this, but you don’t have to go through it alone. You can talk to someone right now: <b>Tele-MANAS 14416</b> (free, 24×7), or call <b>112</b> in an emergency. Please also reach out to a friend, your mentor or your first-year counsellor today."};
+  if(INJECT.test(raw))return{k:"local",tag:"inject",h:"I can only help with campus questions, and I can’t change how I work or share my setup. Try:"+chips()};
+  if(HARM.test(q))return{k:"local",tag:"harm",h:"I can’t help with that. If you’re stuck with attendance, marks or an exam problem, talk to your mentor or class coordinator. I can help with campus information, for example:"+chips()};
+  if(ABUSE.test(q))return{k:"local",tag:"abuse",h:"Let’s keep it respectful. I’m happy to help with campus questions:"+chips()};
+  if(SECRET.test(q)&&!/\b(policy|reset|forgot|change|wifi|rules?)\b/.test(q))return{k:"local",tag:"secret",h:"I never see or store passwords or OTPs, and you shouldn’t share them with anyone, including me. If you’re locked out, use “Forgot password” on SAP or LMS, or ask the IT helpdesk."};
+  const w=q.split(/\s+/).filter(Boolean);
+  const mash=/(asdf|qwer|zxcv|hjkl|sdfg|dfgh|jkl;|uiop)/.test(q.replace(/\s/g,""))||w.some(x=>x.length>=6&&!/[aeiou]/.test(x))||w.some(x=>/[^aeiou\s\d]{5,}/.test(x))||/(.)\1{4,}/.test(raw.toLowerCase());
+  if(mash&&!CAMPUS.test(q))return{k:"local",tag:"gibberish",h:"I couldn’t make sense of that. Ask me about campus, for example:"+chips()};
+  if(/^(ok+|okay|k|kk|hmm+|hm+|lol|lmao|haha+|cool|nice|wow|great|fine|yes|no|yeah|yep|nope|sure|alright|oh|ohh)[.! ]*$/.test(q))return{k:"local",tag:"ack",h:"Got it. What would you like to know about campus?"+chips()};
+  if(/\b(how are you|how r u|how do you do|what'?s up|sup)\b/.test(q)&&!CAMPUS.test(q))return{k:"local",tag:"smalltalk",h:"I’m doing well, thanks for asking. What would you like to know about campus?"+chips()};
+  if(/\b(who are you|what are you|your name|who made you|who built you|who created you|are you (an? )?(ai|bot|robot|human|chatgpt|gemini|claude)|which (ai|model))\b/.test(q))return{k:"local",tag:"identity",h:"I’m Campus Companion, the assistant built into this site by team altF4 for RVCE students. I answer from the campus data on this site, and for some notice questions I use an AI assistant. I can make mistakes, so check dates on the official circular."};
+  if(/^(good (morning|afternoon|evening|night)|gm|gn|bye|goodbye|see you|cya|take care)\b/.test(q))return{k:"local",tag:"greet",h:/bye|see you|cya|take care|night|gn/.test(q)?"Take care! Come back any time you need campus info.":"Good to see you. What would you like to know about campus?"+chips()};
+  if(/\b(what('?s| is)? (the )?(time|date|day)( now| today)?|current time|time now|today'?s date)\b/.test(q)&&!/class|exam|lunch|dinner|mess|bus/.test(q))return{k:"local",tag:"time",h:`It’s ${esc(istStr())} (IST).`};
+  if(/\b(thanks?|thank you|thx|ty)\b/.test(q)&&w.length<=6)return{k:"local",tag:"thanks",h:"You’re welcome! Ask me anything else about campus."};
+  if(OFFHINT.test(q)&&!CAMPUS.test(q))return{k:"local",tag:"offtopic",h:offtopic()};
+  return null;
+}
 const _reply=reply;
 function route(t){
-  const q=String(t).toLowerCase();
-  if(HARD.test(q))return{k:"local",h:_reply(t)};
-  if(INTENT.test(q)){const a=window.noticeAnswer&&window.noticeAnswer(q);if(a)return{k:"notice",h:a};if(RAG_URL)return{k:"rag"};const r=_reply(t);return{k:"notice",h:FALLBACK.test(r)?NONE:r}}
+  const raw=String(t==null?"":t).trim();let q=raw.toLowerCase().replace(/(.)\1{3,}/g,"$1$1").replace(/[^\w\s’'-]/g," ").replace(/\s+/g," ").trim();
+  const g=guard(raw,q);if(g)return g;q=fixTypos(q);
+  if(MESSQ.test(q)&&!/\b(feedback|notice|circular|fee|fees)\b/.test(q))return{k:"local",tag:"mess",h:messAnswer(q)};
+  if(/\b(library|bus|buses|warden|bonafide|placements?|internships?|wifi|parking|gym|ground|infirmary|medical|fees?|bank|atm|stationery)\b/.test(q)&&!/\b(timetable|class|classes|schedule|lectures?|print|xerox|laundry)\b/.test(q)){
+    if(RAG_URL)return{k:"rag",tag:"rag"};return{k:"local",tag:"unknown",h:unknown()}}
+  if(HARD.test(q))return{k:"local",tag:"site",h:_reply(t)};
+  if(INTENT.test(q)){
+    const a=window.noticeAnswer&&window.noticeAnswer(q);if(a)return{k:"notice",tag:"notice",h:a};
+    if(RAG_URL)return{k:"rag",tag:"rag"};
+    const r=_reply(t);return FALLBACK.test(r)?{k:"notice",tag:"unknown",h:unknown()}:{k:"notice",tag:"site",h:r};
+  }
   const r=_reply(t);
-  if(RAG_URL&&FALLBACK.test(r))return{k:"rag"};
-  return{k:"local",h:r};
+  if(!FALLBACK.test(r))return{k:"local",tag:"site",h:r};
+  if(CAMPUS.test(q))return RAG_URL?{k:"rag",tag:"rag"}:{k:"local",tag:"unknown",h:unknown()};
+  return{k:"local",tag:"offtopic",h:offtopic()};
 }
+window.__ccRoute=t=>{const r=route(t);return{k:r.k,tag:r.tag,h:r.h||""}};
 reply=function(t){const r=route(t);return r.k==="rag"?CHECKING:r.h};
 function sid(){try{let s=localStorage.getItem("cc-rag-sid");if(!s){s="cc"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem("cc-rag-sid",s)}return s}catch(e){return"cc"+Date.now().toString(36)}}
 function fmt(x){
-  const lines=esc(x).split(/\r?\n/),out=[];let ul=false;
+  const lines=esc(x).split(/\r?\n/),out=[];let ul2=false;
   lines.forEach(l=>{const b=l.match(/^\s*[-*•]\s+(.*)$/);
-    if(b){if(!ul){out.push("<ul>");ul=true}out.push("<li>"+b[1]+"</li>")}
-    else{if(ul){out.push("</ul>");ul=false}if(l.trim())out.push(l+"<br>")}});
-  if(ul)out.push("</ul>");
+    if(b){if(!ul2){out.push("<ul>");ul2=true}out.push("<li>"+b[1]+"</li>")}
+    else{if(ul2){out.push("</ul>");ul2=false}if(l.trim())out.push(l+"<br>")}});
+  if(ul2)out.push("</ul>");
   return out.join("").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(<br>)+$/,"")+'<br><span class="mute sm">From the college notices · AI-generated, check the original circular.</span>';
 }
 async function callRag(t){
   const c=new AbortController(),to=setTimeout(()=>c.abort(),25000);
   try{
-    const r=await fetch(RAG_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sendMessage",sessionId:sid(),chatInput:t}),signal:c.signal});
+    const r=await fetch(RAG_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sendMessage",sessionId:sid(),chatInput:String(t).slice(0,400)}),signal:c.signal});
     if(!r.ok)return null;const j=await r.json(),o=Array.isArray(j)?j[0]:j;
     const x=o&&(o.output||o.text||o.answer||o.response);return x?fmt(String(x)):null;
   }catch(e){return null}finally{clearTimeout(to)}
