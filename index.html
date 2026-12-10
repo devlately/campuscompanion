@@ -693,7 +693,7 @@ function todayKey(){const k=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date
 function nextClass(){const s=TT[todayKey()][0];if(s&&todayKey()=="Sat"&&s[3]=="exp"&&s[1].startsWith("II"))return"Saturday: classes, CIE and workshops till 1:30 PM on II and IV Saturdays";return s?`Next class: ${esc(s[1])} at ${esc(s[0])}${s[2]?", "+esc(s[2].split("· ").pop()):""}`:"No classes today"}
 function featBody(){const f=FEATS[feat];return`<h3>${f[0]}</h3><p class="mute">${f[1]}</p><div class="pv">${f[2]}</div>`}
 const G={
-login:()=>`<div class="card login"><p class="mute small" style="margin:0 0 6px">Sign in with your RVCE college email only (name.branch26@rvce.edu.in).</p><div class="err" id="login-err" role="alert"></div><div id="clerk-signin"><p class="mute small" id="clerk-wait">Loading secure sign-in…</p></div><p class="small"><a href="#" class="tl" data-backhome>← Back to home</a></p></div>`,
+login:()=>`<div class="card login"><h2 id="auth-title" style="margin:0 0 4px;font-size:24px;letter-spacing:-.02em">Create your account</h2><p class="mute small" id="auth-sub" style="margin:0 0 6px">Use your RVCE college email only (name.branch26@rvce.edu.in).</p><div class="err" id="login-err" role="alert"></div><div id="clerk-signin"><p class="mute small" id="clerk-wait">Loading secure sign-up…</p></div><p class="small" id="auth-sw" style="margin:10px 0 0">Already have an account? <a href="#" class="tl" data-authsw>Log in</a></p><p class="small"><a href="#" class="tl" data-backhome>← Back to home</a></p></div>`,
 home:()=>`<section class="hero"><div class="wm" aria-hidden="true"></div><div class="eyebrow">${user.in?"Welcome, "+esc(user.name):"Welcome to Campus Companion"}</div><h1 class="hx4" aria-label="Your four years, one place."><span class="l1" aria-hidden="true">Your <em>four</em> years,</span><span class="l2" aria-hidden="true">one place.</span></h1><p class="lead">Campus Companion keeps your classes, events, people, portals and study goals together, from your first week to placements.</p>
 <button class="btn pri big" data-begin data-cursor-label="Begin">Begin your journey</button></section>
 <section class="sec"><h2>Everything you need, in one app</h2><p class="mute">Tap a feature to see it in action.</p><div class="featbox"><div class="ftabs">${FEATS.map((f,i)=>`<button data-feat="${i}" data-cursor-label="Preview" aria-pressed="${i==feat}">${f[0]}</button>`).join("")}</div><div class="card pvc" id="pvc">${featBody()}</div></div></section>
@@ -1182,7 +1182,8 @@ document.addEventListener("click",e=>{const c=s=>e.target.closest&&e.target.clos
  if(c("#acct")){document.body.classList.contains("pnl-open")?closePanel():openPanel();return}
  if(c("#pov")||c("#pcx")){closePanel();return}
  if(b=c("[data-pgo]")){const v=b.dataset.pgo;closePanel();if(v=="home")setStage("home");else goView(v);return}
- if(c("[data-login]")){setStage("login");return}
+ if(c("[data-authsw]")){e.preventDefault();authMode=authMode==="up"?"in":"up";const el=document.getElementById("clerk-signin");if(el&&clerkReady){unmountAuth(el);mountSignIn()}else authChrome();return}
+ if(c("[data-login]")){authMode="in";setStage("login");return}
  if(c("[data-backhome]")){e.preventDefault();setStage("home");return}
  if(c("[data-newchat]")){newChat();return}
  if(b=c("[data-copen]")){loadChat(b.dataset.copen);return}
@@ -1287,14 +1288,19 @@ function applyClerkUser(u){
  const em=(u.primaryEmailAddress&&u.primaryEmailAddress.emailAddress)||"";
  const n=u.firstName||em.split("@")[0].split(/[._\d]/)[0]||"there";
  user={name:n.charAt(0).toUpperCase()+(n==n.toUpperCase()?n.slice(1).toLowerCase():n.slice(1)),email:em,in:true};campus=campusFromEmail(em)}
+let authMode="up";
+function authChrome(){const up=authMode==="up",t=document.getElementById("auth-title"),sb=document.getElementById("auth-sub"),sw=document.getElementById("auth-sw");
+ if(t)t.textContent=up?"Create your account":"Welcome back";if(sb)sb.textContent=up?"Use your RVCE college email only (name.branch26@rvce.edu.in).":"Log in with your RVCE college email.";
+ if(sw)sw.innerHTML=up?'Already have an account? <a href="#" class="tl" data-authsw>Log in</a>':'New here? <a href="#" class="tl" data-authsw>Create an account</a>'}
+function unmountAuth(el){try{window.Clerk.unmountSignIn(el)}catch(e){}try{window.Clerk.unmountSignUp(el)}catch(e){}}
 function mountSignIn(){
- const el=document.getElementById("clerk-signin");if(!el)return;
+ const el=document.getElementById("clerk-signin");if(!el)return;authChrome();
  if(!clerkReady){el.innerHTML='<p class="err">Sign-in could not load. Check your connection and refresh.</p>';return}
  if(window.Clerk.user)return;
  el.innerHTML="";const cs=getComputedStyle(document.body),rs=getComputedStyle(document.documentElement);
  const ink=cs.color,mute=(rs.getPropertyValue("--mute")||"").trim()||ink,bg=(rs.getPropertyValue("--bg")||"").trim()||"#fff";
- window.Clerk.mountSignIn(el,{routing:"virtual",appearance:{variables:{colorPrimary:ink,colorText:ink,colorTextSecondary:mute,colorTextOnPrimaryBackground:bg,colorBackground:"transparent",colorInputBackground:"rgba(127,127,127,.14)",colorInputText:ink,colorNeutral:ink,borderRadius:"12px",fontFamily:"Inter,system-ui,sans-serif",fontSize:"15px"},elements:{rootBox:{width:"100%"},cardBox:{boxShadow:"none",width:"100%",background:"transparent",border:"0"},card:{boxShadow:"none",background:"transparent",border:"0",padding:"0"},footer:{background:"transparent",backgroundImage:"none"},footerAction:{background:"transparent"},footerActionText:{color:mute},formButtonPrimary:{boxShadow:"none",backgroundImage:"none"},socialButtonsBlockButton:{border:"1px solid rgba(127,127,127,.35)",background:"transparent"},dividerLine:{background:"rgba(127,127,127,.35)"},formFieldInput:{border:"1px solid rgba(127,127,127,.35)"}}}})}
-new MutationObserver(()=>{const el=document.getElementById("clerk-signin");if(el&&clerkReady&&!window.Clerk.user&&stage=="login"){try{window.Clerk.unmountSignIn(el)}catch(e){}mountSignIn()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ window.Clerk[authMode==="up"?"mountSignUp":"mountSignIn"](el,{routing:"virtual",appearance:{variables:{colorPrimary:ink,colorText:ink,colorTextSecondary:mute,colorTextOnPrimaryBackground:bg,colorBackground:"transparent",colorInputBackground:"rgba(127,127,127,.14)",colorInputText:ink,colorNeutral:ink,borderRadius:"12px",fontFamily:"Inter,system-ui,sans-serif",fontSize:"15px"},elements:{rootBox:{width:"100%"},cardBox:{boxShadow:"none",width:"100%",background:"transparent",border:"0"},card:{boxShadow:"none",background:"transparent",border:"0",padding:"0"},footer:{background:"transparent",backgroundImage:"none"},footerAction:{display:"none"},footerActionText:{color:mute},formButtonPrimary:{boxShadow:"none",backgroundImage:"none"},socialButtonsBlockButton:{border:"1px solid rgba(127,127,127,.35)",background:"transparent"},dividerLine:{background:"rgba(127,127,127,.35)"},formFieldInput:{border:"1px solid rgba(127,127,127,.35)"}}}})}
+new MutationObserver(()=>{const el=document.getElementById("clerk-signin");if(el&&clerkReady&&!window.Clerk.user&&stage=="login"){unmountAuth(el);mountSignIn()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 const _ssClerk=setStage;
 setStage=function(x){
  if(x=="login"&&clerkReady&&window.Clerk.user){return setStage("upload")}
