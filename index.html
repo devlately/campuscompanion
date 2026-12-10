@@ -1868,8 +1868,8 @@ const OFF=[
  "Sorry, that isn’t something I can help with. I can help with anything about your campus, like:"
 ];
 const UNKNOWN=[
- "I don’t have that in the information on this site yet. <a href=\"#\" class=\"lnk\" data-bell>Open alerts</a> for the latest notices, or ask your class coordinator.",
- "I couldn’t find that in my campus data. Check the <a href=\"#\" class=\"lnk\" data-bell>alerts</a> or your class group, and ask me about timetable, mess, exams or events."
+ "That’s outside my range of expertise, and I don’t want to guess. For this, please check with the relevant authority (your class coordinator, mentor, department office or the academic section) or the official academic calendar and circular PDFs. You can also open the <a href=\"#\" class=\"lnk\" data-bell>alerts</a> for the latest notices.",
+ "I don’t have reliable information on that, so I won’t make something up. Please ask the concerned authority (class coordinator, mentor, department or academic office) or refer to the official academic PDF or circular. I can help with timetable, mess, exams, notices, events, clubs and study tips."
 ];
 const offtopic=()=>pick(OFF)+chips();
 const unknown=()=>pick(UNKNOWN);
@@ -1932,6 +1932,8 @@ function route(t){
     const r=_reply(t);return FALLBACK.test(r)?{k:"notice",tag:"unknown",h:unknown()}:{k:"notice",tag:"site",h:r};
   }
   const r=_reply(t);
+  if(/^From the RVCE academic calendar/.test(r)&&!/\b(calendar|holidays?|exams?|cie|see|semester|term|commencement|last working|classes? (begin|start)|dates?|when|schedule|vacation|break)\b/.test(q))return RAG_URL?{k:"rag",tag:"rag"}:{k:"local",tag:"unknown",h:unknown()};
+  if(/^In <a href="#" data-go="quiz"/.test(r)&&!/\b(quiz|quizzes|practice|progress|tracker|notes)\b/.test(q)&&!/^(my )?(syllabus|study)$/.test(q))return RAG_URL?{k:"rag",tag:"rag"}:{k:"local",tag:"unknown",h:unknown()};
   if(!FALLBACK.test(r))return{k:"local",tag:"site",h:r};
   if(CAMPUS.test(q))return RAG_URL?{k:"rag",tag:"rag"}:{k:"local",tag:"unknown",h:unknown()};
   return{k:"local",tag:"offtopic",h:offtopic()};
