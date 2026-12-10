@@ -1184,7 +1184,7 @@ document.addEventListener("click",e=>{const c=s=>e.target.closest&&e.target.clos
  if(c("#acct")){document.body.classList.contains("pnl-open")?closePanel():openPanel();return}
  if(c("#pov")||c("#pcx")){closePanel();return}
  if(b=c("[data-pgo]")){const v=b.dataset.pgo;closePanel();if(v=="home")setStage("home");else goView(v);return}
- if(c("[data-authsw]")){e.preventDefault();authMode=authMode==="up"?"in":"up";const el=document.getElementById("clerk-signin");if(el&&clerkReady){unmountAuth(el);mountSignIn()}else authChrome();return}
+ if(c("[data-authsw]")){e.preventDefault();authMode=authMode==="up"?"in":"up";const el=document.getElementById("clerk-signin");if(el&&clerkReady){mountSignIn()}else authChrome();return}
  if(c("[data-login]")){authMode="in";setStage("login");return}
  if(c("[data-backhome]")){e.preventDefault();setStage("home");return}
  if(c("[data-newchat]")){newChat();return}
@@ -1290,19 +1290,20 @@ function applyClerkUser(u){
  const em=(u.primaryEmailAddress&&u.primaryEmailAddress.emailAddress)||"";
  const n=u.firstName||em.split("@")[0].split(/[._\d]/)[0]||"there";
  user={name:n.charAt(0).toUpperCase()+(n==n.toUpperCase()?n.slice(1).toLowerCase():n.slice(1)),email:em,in:true};campus=campusFromEmail(em)}
-let authMode="up";
+let authMode="up",authBox=null,authAs=null;
 function authChrome(){const up=authMode==="up",t=document.getElementById("auth-title"),sb=document.getElementById("auth-sub"),sw=document.getElementById("auth-sw");
  if(t)t.textContent=up?"Create your account":"Welcome back";if(sb)sb.textContent=up?"Use your RVCE college email only (name.branch26@rvce.edu.in).":"Log in with your RVCE college email.";
  if(sw)sw.innerHTML=up?'Already have an account? <a href="#" class="tl" data-authsw>Log in</a>':'New here? <a href="#" class="tl" data-authsw>Create an account</a>'}
-function unmountAuth(el){try{window.Clerk.unmountSignIn(el)}catch(e){}try{window.Clerk.unmountSignUp(el)}catch(e){}}
-function mountSignIn(){
+function unmountAuth(){if(authBox){try{authAs==="up"?window.Clerk.unmountSignUp(authBox):window.Clerk.unmountSignIn(authBox)}catch(e){}if(authBox.parentNode)authBox.parentNode.removeChild(authBox)}authBox=null;authAs=null}
+function mountSignInRaw(){
  const el=document.getElementById("clerk-signin");if(!el)return;authChrome();
  if(!clerkReady){el.innerHTML='<p class="err">Sign-in could not load. Check your connection and refresh.</p>';return}
  if(window.Clerk.user)return;
- el.innerHTML="";const cs=getComputedStyle(document.body),rs=getComputedStyle(document.documentElement);
+ unmountAuth();el.innerHTML="";authBox=document.createElement("div");el.appendChild(authBox);authAs=authMode;const cs=getComputedStyle(document.body),rs=getComputedStyle(document.documentElement);
  const ink=cs.color,mute=(rs.getPropertyValue("--mute")||"").trim()||ink,bg=(rs.getPropertyValue("--bg")||"").trim()||"#fff";
- window.Clerk[authMode==="up"?"mountSignUp":"mountSignIn"](el,{routing:"virtual",appearance:{variables:{colorPrimary:ink,colorText:ink,colorTextSecondary:mute,colorTextOnPrimaryBackground:bg,colorBackground:"transparent",colorInputBackground:"rgba(127,127,127,.14)",colorInputText:ink,colorNeutral:ink,borderRadius:"12px",fontFamily:"Inter,system-ui,sans-serif",fontSize:"15px"},elements:{rootBox:{width:"100%"},cardBox:{boxShadow:"none",width:"100%",background:"transparent",border:"0"},card:{boxShadow:"none",background:"transparent",border:"0",padding:"0"},footer:{background:"transparent",backgroundImage:"none"},footerAction:{display:"none"},footerActionText:{color:mute},formButtonPrimary:{boxShadow:"none",backgroundImage:"none"},socialButtonsBlockButton:{border:"1px solid rgba(127,127,127,.35)",background:"transparent"},dividerLine:{background:"rgba(127,127,127,.35)"},formFieldInput:{border:"1px solid rgba(127,127,127,.35)"}}}})}
-new MutationObserver(()=>{const el=document.getElementById("clerk-signin");if(el&&clerkReady&&!window.Clerk.user&&stage=="login"){unmountAuth(el);mountSignIn()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ window.Clerk[authMode==="up"?"mountSignUp":"mountSignIn"](authBox,{routing:"virtual",appearance:{variables:{colorPrimary:ink,colorText:ink,colorTextSecondary:mute,colorTextOnPrimaryBackground:bg,colorBackground:"transparent",colorInputBackground:"rgba(127,127,127,.14)",colorInputText:ink,colorNeutral:ink,borderRadius:"12px",fontFamily:"Inter,system-ui,sans-serif",fontSize:"15px"},elements:{rootBox:{width:"100%"},cardBox:{boxShadow:"none",width:"100%",background:"transparent",border:"0"},card:{boxShadow:"none",background:"transparent",border:"0",padding:"0"},footer:{background:"transparent",backgroundImage:"none"},footerAction:{display:"none"},footerActionText:{color:mute},formButtonPrimary:{boxShadow:"none",backgroundImage:"none"},socialButtonsBlockButton:{border:"1px solid rgba(127,127,127,.35)",background:"transparent"},dividerLine:{background:"rgba(127,127,127,.35)"},formFieldInput:{border:"1px solid rgba(127,127,127,.35)"}}}})}
+function mountSignIn(){mountSignInRaw();setTimeout(()=>{const el=document.getElementById("clerk-signin");if(el&&clerkReady&&window.Clerk&&!window.Clerk.user&&stage=="login"&&authBox&&!authBox.children.length){mountSignInRaw()}},2500)}
+new MutationObserver(()=>{const el=document.getElementById("clerk-signin");if(el&&clerkReady&&!window.Clerk.user&&stage=="login"){unmountAuth();mountSignIn()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 const _ssClerk=setStage;
 setStage=function(x){
  if(x=="login"&&clerkReady&&window.Clerk.user){return setStage("upload")}
