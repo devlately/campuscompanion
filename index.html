@@ -372,8 +372,8 @@ a.btn{display:inline-block;text-decoration:none}
 @media (max-width:820px){.slot{grid-template-columns:96px 1fr}.nf{top:112px}}
 
 /* ===== Round 7: bento Companion page, Inter 700 headlines ===== */
-.bento{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);grid-template-areas:"hero hero att cls" "chatt chatt evt goal" "chatt chatt next mess"}
-.bt.hero{grid-area:hero}.bt.att{grid-area:att}.bt.cls{grid-area:cls}.bt.chatt{grid-area:chatt}.bt.evt{grid-area:evt}.bt.goal{grid-area:goal}.bt.next{grid-area:next}.bt.mess{grid-area:mess}
+.bento{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);grid-template-areas:"hero hero cls goal" "chatt chatt notice notice" "chatt chatt next mess"}
+.bt.hero{grid-area:hero}.bt.att{grid-area:att}.bt.cls{grid-area:cls}.bt.chatt{grid-area:chatt}.bt.evt{grid-area:evt}.bt.goal{grid-area:goal}.bt.notice{grid-area:notice}.bt.next{grid-area:next}.bt.mess{grid-area:mess}
 .bt{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:22px;min-width:0}
 .bento>.card:hover{transform:translateY(-3px);border-color:var(--link)}
 .bt .k{font:700 11.5px 'Space Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -394,7 +394,7 @@ a.btn{display:inline-block;text-decoration:none}
 .hx2{margin-top:.2em}
 .ftb h2,.ftw{font-family:'Inter',sans-serif;font-weight:700;font-stretch:100%;text-transform:none;letter-spacing:-.04em}
 .ftw{color:#EEF4F4;line-height:.95}
-@media (max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hero hero" "att cls" "evt goal" "next next" "mess mess" "chatt chatt"}.bt.chatt{min-height:340px}}
+@media (max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hero hero" "cls goal" "notice notice" "next next" "mess mess" "chatt chatt"}.bt.chatt{min-height:340px}}
 
 /* ===== Round 8 ===== */
 :root{--att-good:#0c7a4b;--att-ok:#6f8f00;--att-warn:#9a7d00;--att-low:#c24a1e;--att-bad:#c62828}
@@ -554,7 +554,7 @@ body.pnl-open .pnl{transform:none}body:not(.in) .pnl,body:not(.in) .pov{display:
 </style>
 </head>
 <body>
-<div class="ann"><button class="brand" data-home aria-label="Campus Companion home"></button><nav id="nav" aria-label="Sections"><span class="ind" aria-hidden="true"></span></nav><div class="rt"><span class="pill" id="ctag"></span><button class="btn" id="li" data-login>Log in</button><button class="btn" id="lo" data-logout>Log out</button><button class="tg" id="tg" aria-label="Toggle light and dark theme"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="acct" id="acct" aria-label="My account" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div></div>
+<div class="ann"><button class="bell" id="bell" type="button" aria-label="Alerts" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bdg" id="bdg" hidden></span></button><nav id="nav" aria-label="Sections"><span class="ind" aria-hidden="true"></span></nav><div class="rt"><span class="pill" id="ctag"></span><button class="btn" id="li" data-login>Log in</button><button class="btn" id="lo" data-logout>Log out</button><button class="tg" id="tg" aria-label="Toggle light and dark theme"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="acct" id="acct" aria-label="My account" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div></div>
 <div id="gate"></div>
 <div class="app">
  
@@ -613,12 +613,11 @@ const V={
 chat(){const at=attInfo(ATT),k=todayKey(),cl=TT[k]||[],n=cl[0],ev=EVENTS[0],nm=(v,sfx)=>`<b class="big-n" data-n="${v}" data-s="${sfx}">${counted?v+sfx:"0"+sfx}</b>`;
  return`<div class="bento">
 <div class="card bt hero"><div class="eyebrow">01 / ${esc(nowInfo().greet)}</div><h1>Your campus, one chat away.</h1><p class="mute">${nextClass()}</p></div>
-<div class="card bt att"><span class="k">Attendance on SAP</span>${nm(ATT,"%").replace('class="big-n"','class="big-n att-'+at[0]+'"')}<div><div class="bar att-${at[0]}"><i style="width:${ATT}%"></i></div><div class="sm att-${at[0]}" style="margin-top:8px;font-weight:700">${at[1]}${attAsOf()}</div></div></div>
 <div class="card bt cls"><span class="k">Classes today · ${k}</span>${nm(cl.length,"")}<div class="mute sm">${cl.slice(0,2).map(c=>esc(c[1])).join(" · ")||"No classes today"}</div><a href="#" class="tl" data-go="tt">Full timetable →</a></div>
 <div class="card bt chatt"><span class="k">Companion</span><div class="msgs" id="msgs">${chat.map((m,i)=>`<div class="m ${m.me?"me":""} ${i==chat.length-1&&i>0?"new":""}">${m.me?esc(m.h):m.h}</div>`).join("")}</div>
 <div class="chips">${["Today’s timetable","Upcoming events","Nearest print shop","Hostel essentials","Make me a quiz"].map(c=>`<button class="btn" data-ask="${c}">${c}</button>`).join("")}</div></div>
-<div class="card bt evt"><span class="k">Upcoming events</span>${nm(EVENTS.length,"")}<div class="mute sm">${ev?"Next: "+esc(ev[1])+" · "+esc(ev[0]):"No campus events listed yet"}</div><a href="#" class="tl" data-go="events">Open calendar →</a></div>
-<div class="card bt goal"><span class="k">Study goals done</span>${nm(60,"%")}<div class="bar a"><i style="width:60%"></i></div><a href="#" class="tl" data-go="plan">Open planner →</a></div>
+<div class="card bt notice">${window.noticeTile?window.noticeTile():""}</div>
+<div class="card bt goal">${(()=>{const g=window.sylProgress?window.sylProgress():{done:0,total:0,pct:0,sem:1};return`<span class="k">Study goals done</span>${nm(g.pct,"%")}<div class="bar a"><i style="width:${g.pct}%"></i></div><a href="#" class="tl" data-go="syl">${g.total?"Sem "+(g.sem==1?"I":"II")+" · "+g.done+"/"+g.total+" chapters →":"Pick courses in Syllabus →"}</a>`})()}</div>
 <div class="card bt next">${nowCard()}</div>
 <div class="card bt mess">${messHTML()}</div>
 </div>`},
@@ -1065,7 +1064,7 @@ V.diaries=function(){const tabs=[["clubs","Clubs"],["mem","Memories"],["reels","
  return`<div class="head"><div><div class="eyebrow">08 / Campus diaries</div><h1>Campus diaries</h1><p>Clubs, memories and videos from around RVCE</p></div></div><div class="tabs">${tabs.map(t=>`<button class="btn" data-dt="${t[0]}" aria-pressed="${dTab==t[0]}">${t[1]}</button>`).join("")}</div>${body}`};
 async function toData(f){const b=await createImageBitmap(f),s=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*s;c.height=b.height*s;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.82)}
 /* nav: Syllabus (replaces Diaries) */
-NAV.splice(6,0,["syl",'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8l1.5 1.5L13.5 6.5"/><path d="M9 13l1.5 1.5 3-3"/></svg>',"Syllabus"]);NCOL.syl=["#C4F05A","#252629"];
+NAV.splice(2,0,["syl",'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8l1.5 1.5L13.5 6.5"/><path d="M9 13l1.5 1.5 3-3"/></svg>',"Syllabus"]);NCOL.syl=["#C4F05A","#252629"];
 /* contact form */
 const CONTACT_EMAIL="your-team-email@example.com";
 document.addEventListener("submit",e=>{const id=e.target.id;
@@ -1628,6 +1627,13 @@ function chRows(k){
 }
 function chCount(k){const c=SYX.C[k];return c.u.length+(c.lab&&c.lab.length?1:0)}
 function chDone(k){const n=chCount(k);return(SYL2[k]||[]).filter(x=>x=="L"?(SYX.C[k].lab&&SYX.C[k].lab.length):+x<n).length}
+window.sylProgress=function(){
+  const b=ttMeta().code,st=SYSTREAM[b]||"CS",sem=sySem;let d=0,t=0;
+  SYS[st][sem].filter(it=>!it[2]||it[2].split(",").includes(b)).forEach(it=>{
+    const S=SLOTS[it[0]],pk=S?(S.pk||it[0]):null,key=S?(SYP[pk]&&SYX.C[SYP[pk]]?SYP[pk]:null):it[0];
+    if(key){d+=chDone(key);t+=chCount(key)}});
+  return{done:d,total:t,pct:t?Math.round(d/t*100):0,sem};
+};
 window.sylView=function(){
   const m=ttMeta(),b=m.code,st=SYSTREAM[b]||"CS",sem=sySem;
   const items=SYS[st][sem].filter(it=>!it[2]||it[2].split(",").includes(b));
@@ -1688,6 +1694,103 @@ function snap(){sylOpen=new Set([...document.querySelectorAll("details[open][dat
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&(d.dataset.sk||d.dataset.st))snap()},true);
 })();
 </script>
+<style id="bell-css">
+@media (max-width:1180px){.ann #nav{margin-left:50px}}
+.bell{position:fixed;left:20px;top:12px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;pointer-events:auto;transition:transform .25s,border-color .25s}
+.bell:hover{transform:scale(1.07);border-color:var(--link)}
+.bell[aria-expanded="true"]{border-color:var(--link)}
+.bell svg{transform-origin:50% 10%}
+.bell:hover svg{animation:bellring .6s ease}
+@keyframes bellring{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-5deg)}}
+.bdg{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#FF6D39;color:#fff;font:700 10px/17px 'Space Mono',ui-monospace,monospace;text-align:center;box-sizing:border-box}
+.bdg[hidden]{display:none}
+.al{position:fixed;left:20px;top:58px;z-index:60;width:min(390px,calc(100vw - 24px));max-height:min(74vh,560px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:6px 6px 10px;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:0 0;pointer-events:none;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+.al.on{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.al-hd{display:flex;justify-content:space-between;align-items:baseline;padding:12px 12px 8px}
+.al-hd b{font-size:16px;letter-spacing:-.02em}
+.al-hd span,.al-sec,.al-ft{font:700 11px 'Space Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.al-sec{padding:10px 12px 4px}
+.al-i{display:flex;gap:12px;padding:11px 12px;border-radius:12px;transition:background .2s}
+.al-i:hover{background:var(--surface)}
+.al-i.past{opacity:.6}
+.al-d{flex:0 0 44px;height:48px;border-radius:10px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.al-d b{font-size:18px;letter-spacing:-.03em}.al-d i{font:700 9.5px 'Space Mono',ui-monospace,monospace;font-style:normal;text-transform:uppercase;color:var(--mute);margin-top:2px}
+.al-t{min-width:0;flex:1}
+.al-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:3px}
+.al-k{font:700 10px 'Space Mono',ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:99px;color:#fff;background:var(--blue)}
+.al-k.k-Test,.al-k.k-CIE,.al-k.k-Evaluation{background:#FF6D39}.al-k.k-Reminder{background:#6b7280}
+.al-w{font-size:12px;color:var(--mute);font-weight:600}
+.al-t>b{display:block;font-size:14.5px;letter-spacing:-.01em}
+.al-t p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--mute)}
+.al-s{display:block;margin-top:5px;font-size:11.5px;color:var(--mute);opacity:.85}
+.al-ft{padding:10px 12px 2px;text-transform:none;letter-spacing:0;font-weight:400;font-family:inherit;font-size:11.5px}
+.bt.notice{cursor:pointer}
+.bt.notice .nt-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bt.notice .al-k{flex:none}
+.bt.notice h3{margin:0;font-size:clamp(19px,2vw,26px);font-weight:700;letter-spacing:-.025em;line-height:1.12;color:var(--ink)}
+.bt.notice p{margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bento.active .bt.notice{grid-column:span 2!important}
+.bento.active .bt.notice p,.bento.active .bt.notice .tl{display:none}
+@media (max-width:900px){.bento:not(.active) .bt.notice p{-webkit-line-clamp:3}}
+</style>
+<div class="al" id="alerts" role="dialog" aria-label="Alerts"></div>
+<script id="bell-js">
+(function(){
+/* Snapshot of broadcast notices from the student's RVCE inbox (read 10 Dec 2026).
+   Only public, college-wide details are kept: no recipient lists, names or private mail. */
+const NOTICES=[
+ {id:"matlab-test",k:"Test",t:"MATLAB test (Mathematics)",d:"2026-12-10",tm:"2:30 PM",b:"Thursday’s MATLAB test during class time. Attend without fail, there is no retest. Write and run your own code.",s:"Mathematics · Google Classroom"},
+ {id:"el-final",k:"Evaluation",t:"EL final phase evaluation",d:"2026-12-11",tm:"11:00 AM",b:"Same venues as the previous phase. Get the report and poster approved by your guide, submit printed copies to your mentor and bring the printed evaluation sheet.",s:"EL coordinators"},
+ {id:"maths-icie",k:"CIE",t:"Mathematics improvement CIE",d:"2026-12-14",tm:"9:30 AM – 11:00 AM",b:"Syllabus: extreme values and Lagrange multipliers, numerical methods (interpolation, differentiation, Simpson’s and Weddle’s rules) and double integrals.",s:"Mathematics · Google Classroom"},
+ {id:"kn-icie",k:"CIE",t:"Kannada improvement CIE",d:"2026-12-16",tm:"3:15 PM – 4:45 PM",b:"Three 30-minute slots from 3:15 PM. Check your seat in the seating sheet and be in the hall 10 minutes early.",s:"Dean Academics"},
+ {id:"en-cie2",k:"CIE",t:"Communicative English CIE-II (HSS111EL)",d:"2026-12-18",tm:"8:30 PM – 9:30 PM",b:"Physics cycle (includes ET). Online on the STEP portal from home, 60 minutes. Taking the test on the day is mandatory.",s:"Dean Academics circular"},
+ {id:"idea-see",k:"Deadline",t:"IDEA Lab SEE: EL project report",d:null,tm:"",b:"Submit a 3–5 page project report to your lab faculty and include it in your lab manual for the SEE lab exam. Templates and rubrics are in the email.",s:"IDEA Lab coordinator"},
+ {id:"sap-ach",k:"Reminder",t:"Record achievements in SAP",d:"2026-12-05",tm:"",b:"Add sports, extracurricular and co-curricular achievements and paper publications in the SAP student portal. Your mentor approves them.",s:"Class mentor"}
+];
+const SNAP="10 Dec 2026";
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const today=()=>{const n=new Date(Date.now()+330*60000);return Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate())};
+const dd=n=>n.d?Math.round((Date.parse(n.d+"T00:00:00Z")-today())/864e5):null;
+const when=(n,full)=>{const x=dd(n);if(x===null)return"Before the exam";let w=x===0?"Today":x===1?"Tomorrow":x>1?"In "+x+" days":(-x===1?"Yesterday":-x+" days ago");return w+(n.tm?" · "+(full?n.tm:n.tm.split(" – ")[0]):"")};
+function groups(){
+  const up=NOTICES.filter(n=>{const x=dd(n);return x===null||x>=0}).sort((a,b)=>(dd(a)===null?1e9:dd(a))-(dd(b)===null?1e9:dd(b)));
+  const past=NOTICES.filter(n=>{const x=dd(n);return x!==null&&x<0}).sort((a,b)=>dd(b)-dd(a));
+  return{up,past};
+}
+function seen(){try{return JSON.parse(localStorage.getItem("cc-alerts-seen")||"[]")}catch(e){return[]}}
+function mark(){try{localStorage.setItem("cc-alerts-seen",JSON.stringify(NOTICES.map(n=>n.id)))}catch(e){}}
+function badge(){
+  const b=document.getElementById("bdg");if(!b)return;
+  const sn=new Set(seen()),c=groups().up.filter(n=>!sn.has(n.id)).length;
+  b.hidden=!c;b.textContent=c>9?"9+":c;
+  const bl=document.getElementById("bell");if(bl)bl.setAttribute("aria-label",c?"Alerts, "+c+" new":"Alerts");
+}
+const item=(n,past)=>{const x=n.d?new Date(n.d+"T00:00:00Z"):null;
+  return`<div class="al-i${past?" past":""}"><div class="al-d">${x?`<b>${x.getUTCDate()}</b><i>${MON[x.getUTCMonth()]}</i>`:`<b>•</b><i>soon</i>`}</div><div class="al-t"><div class="al-h"><span class="al-k k-${n.k}">${esc(n.k)}</span><span class="al-w">${esc(when(n,1))}</span></div><b>${esc(n.t)}</b><p>${esc(n.b)}</p><span class="al-s">${esc(n.s)}</span></div></div>`};
+function fill(){
+  const g=groups(),el=document.getElementById("alerts");if(!el)return;
+  el.innerHTML=`<div class="al-hd"><b>Alerts</b><span>${g.up.length} upcoming</span></div>`+(g.up.length?`<div class="al-sec">Upcoming</div>`+g.up.map(n=>item(n)).join(""):`<p class="al-ft">Nothing upcoming.</p>`)+(g.past.length?`<div class="al-sec">Earlier</div>`+g.past.map(n=>item(n,1)).join(""):"")+`<div class="al-ft">Snapshot of notices and deadlines from your RVCE inbox, ${SNAP}.</div>`;
+}
+function open(){fill();const el=document.getElementById("alerts"),b=document.getElementById("bell");el.classList.add("on");b.setAttribute("aria-expanded","true");mark();badge()}
+function close(){const el=document.getElementById("alerts"),b=document.getElementById("bell");if(!el)return;el.classList.remove("on");b&&b.setAttribute("aria-expanded","false")}
+window.noticeTile=function(){
+  const g=groups(),n=g.up.find(x=>dd(x)!==null)||g.up[0]||g.past[0];
+  if(!n)return`<span class="k">Latest notice</span><div class="mute sm">No notices right now</div>`;
+  const more=Math.max(0,g.up.length-1);
+  return`<div class="nt-top"><span class="k">Latest notice</span><span class="al-k k-${n.k}">${esc(when(n))}</span></div><div><h3>${esc(n.t)}</h3><p class="mute sm">${esc(n.b)}</p></div><a href="#" class="tl" data-bell>${more?"+"+more+" more alert"+(more>1?"s":"")+" →":"Open alerts →"}</a>`;
+};
+document.addEventListener("click",e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  if(t.closest("#bell")){e.preventDefault();e.stopPropagation();document.getElementById("alerts").classList.contains("on")?close():open();return}
+  if(t.closest("[data-bell]")||t.closest(".bt.notice")){e.preventDefault();e.stopPropagation();open();return}
+  if(!t.closest("#alerts"))close();
+},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+badge();setInterval(badge,60000);
+document.addEventListener("DOMContentLoaded",badge);
+})();
+</script>
+
 </body>
 
 
