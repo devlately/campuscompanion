@@ -1791,6 +1791,15 @@ function fill(){
 }
 function open(){fill();const el=document.getElementById("alerts"),b=document.getElementById("bell");el.classList.add("on");b.setAttribute("aria-expanded","true");mark();badge()}
 function close(){const el=document.getElementById("alerts"),b=document.getElementById("bell");if(!el)return;el.classList.remove("on");b&&b.setAttribute("aria-expanded","false")}
+const STOP=new Set("the a an is are was be of to for in on at and or my me i what when where which who how do does did can you tell about any there latest new please give show is it this that date dates time deadline deadlines due notice notices alert alerts schedule last exam exams test submission submit".split(" "));
+const norm=x=>" "+String(x).toLowerCase().replace(/[^a-z0-9 ]+/g," ")+" ";
+window.noticeAnswer=function(q){
+  const tk=[...new Set(norm(q).split(/\s+/).filter(w=>w.length>1&&!STOP.has(w)))];
+  const sc=NOTICES.map(n=>{const ti=norm(n.t),bo=norm(n.b+" "+n.s);let c=0;tk.forEach(w=>{if(ti.includes(" "+w+" "))c+=3;else if(bo.includes(" "+w+" "))c+=1});return{n,c}}).filter(x=>x.c>=3).sort((a,b)=>b.c-a.c);
+  if(!sc.length)return null;
+  const top=sc.filter(x=>x.c>=sc[0].c-1).slice(0,3);
+  return top.map(x=>`<b>${esc(x.n.t)}</b><br>${esc(when(x.n,1))}<br>${esc(x.n.b)}<br><span class="mute sm">${esc(x.n.s)}</span>`).join("<br><br>")+`<br><br><span class="mute sm">From your alerts, snapshot ${SNAP}.</span> <a href="#" class="lnk" data-bell>Open alerts</a>`;
+};
 window.noticeTile=function(){
   const g=groups(),n=g.up.find(x=>dd(x)!==null)||g.up[0]||g.past[0];
   if(!n)return`<span class="k">Latest notice</span><div class="mute sm">No notices right now</div>`;
@@ -1806,6 +1815,61 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 badge();setInterval(badge,60000);
 document.addEventListener("DOMContentLoaded",badge);
+})();
+</script>
+
+<script id="rag-js">
+(function(){
+/* Optional college-notices assistant (n8n RAG workflow).
+   Paste the PRODUCTION chat/webhook URL from n8n between the quotes. Leave empty to turn it off.
+   The URL is public by nature: never put a key or secret here. */
+const RAG_URL="";
+
+const HARD=/\b(mess|menu|breakfast|lunch|dinner|snacks?|print|xerox|photocopy|laundry|hostel essentials|planner|todo|to-do|goals?|quiz|practice|mock|next class|classes today|my classes|attendance)\b/;
+const INTENT=/\b(cie|see|exams?|evaluation|circulars?|notices?|deadlines?|submission|submit|seating|hall ?tickets?|results?|marks|scholarship|announcements?|assignments?|matlab|grader|idea ?lab|el|final phase|improvement|alerts?|due|last date|feedback|test)\b/;
+const FALLBACK=/^I can help with your timetable, events/;
+const CHECKING='<span class="dots"><i></i><i></i><i></i></span> Checking the college notices…';
+const NONE='I couldn’t find that in your latest alerts. <a href="#" class="lnk" data-bell>Open alerts</a> to see everything, or ask your class coordinator.';
+const FAIL='I couldn’t reach the notices assistant just now. <a href="#" class="lnk" data-bell>Open alerts</a> for the latest notices, or try again in a minute.';
+const _reply=reply;
+function route(t){
+  const q=String(t).toLowerCase();
+  if(HARD.test(q))return{k:"local",h:_reply(t)};
+  if(INTENT.test(q)){const a=window.noticeAnswer&&window.noticeAnswer(q);if(a)return{k:"notice",h:a};if(RAG_URL)return{k:"rag"};const r=_reply(t);return{k:"notice",h:FALLBACK.test(r)?NONE:r}}
+  const r=_reply(t);
+  if(RAG_URL&&FALLBACK.test(r))return{k:"rag"};
+  return{k:"local",h:r};
+}
+reply=function(t){const r=route(t);return r.k==="rag"?CHECKING:r.h};
+function sid(){try{let s=localStorage.getItem("cc-rag-sid");if(!s){s="cc"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem("cc-rag-sid",s)}return s}catch(e){return"cc"+Date.now().toString(36)}}
+function fmt(x){
+  const lines=esc(x).split(/\r?\n/),out=[];let ul=false;
+  lines.forEach(l=>{const b=l.match(/^\s*[-*•]\s+(.*)$/);
+    if(b){if(!ul){out.push("<ul>");ul=true}out.push("<li>"+b[1]+"</li>")}
+    else{if(ul){out.push("</ul>");ul=false}if(l.trim())out.push(l+"<br>")}});
+  if(ul)out.push("</ul>");
+  return out.join("").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(<br>)+$/,"")+'<br><span class="mute sm">From the college notices · AI-generated, check the original circular.</span>';
+}
+async function callRag(t){
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),25000);
+  try{
+    const r=await fetch(RAG_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sendMessage",sessionId:sid(),chatInput:t}),signal:c.signal});
+    if(!r.ok)return null;const j=await r.json(),o=Array.isArray(j)?j[0]:j;
+    const x=o&&(o.output||o.text||o.answer||o.response);return x?fmt(String(x)):null;
+  }catch(e){return null}finally{clearTimeout(to)}
+}
+const _ask=ask;
+ask=function(t){
+  if(!t||!String(t).trim())return _ask(t);
+  const r=route(t);_ask(t);
+  if(r.k!=="rag")return;
+  const i=chat.length-1,wait=new Promise(ok=>setTimeout(ok,780));
+  Promise.all([callRag(t),wait]).then(([h])=>{
+    if(!(chat[i]&&chat[i-1]&&chat[i-1].me&&chat[i-1].h===t))return;
+    chat[i]={me:0,h:h||(window.noticeAnswer&&window.noticeAnswer(String(t).toLowerCase()))||FAIL};
+    try{saveChat()}catch(e){}if(view=="chat")render();updateCb();
+  });
+};
 })();
 </script>
 
