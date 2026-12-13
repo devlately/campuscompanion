@@ -743,7 +743,7 @@ $("#tg").addEventListener("click",()=>{const n=document.documentElement.dataset.
 (function(){
 const cv=document.createElement("canvas");cv.id="bg";cv.setAttribute("aria-hidden","true");document.body.prepend(cv);
 const c=cv.getContext("2d"),rm=matchMedia("(prefers-reduced-motion:reduce), (pointer:coarse)").matches,D=document.documentElement;
-const PAL={dark:{b0:"#16171a",b1:"#232427",line:"214,226,226",la:.16,hi:"214,226,226",ha:.9,glow:"214,226,226",ga:.12},
+const PAL={dark:{b0:"#141517",b1:"#202023",line:"214,226,226",la:.144,hi:"214,226,226",ha:.81,glow:"214,226,226",ga:.108},
 light:{b0:"#afbbbb",b1:"#cfd7d7",line:"37,38,41",la:.16,hi:"37,38,41",ha:.8,glow:"37,38,41",ga:.06}};
 let W,H,tx,ty,mx,my,last=0,pulses=[],DP=1,q=0,sd=0,sc=0,ld=0;try{q=+sessionStorage.getItem("cc-bgq")||0}catch(e){}
 function size(){const d=q>=2?1:Math.min(devicePixelRatio||1,matchMedia("(pointer:coarse)").matches?1.5:2);DP=d;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);if(mx===undefined){tx=mx=W*.55;ty=my=H*.4}}
