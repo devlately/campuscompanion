@@ -2009,6 +2009,15 @@ ask=function(t){
 })();
 </script>
 
+<style id="glass-mobile">
+/* Mobile: glass surfaces 20% more opaque (less transparent) */
+@media (max-width:900px),(pointer:coarse){
+ .card,.cbp,.cbf{background:color-mix(in srgb,var(--surface) 69%,var(--bg))!important}
+ .nt{background:color-mix(in srgb,var(--bg) 74%,transparent)!important}
+ .pnl{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
+ :root[data-theme="dark"] .ann nav{background:rgba(17,18,20,.89)!important}
+}
+</style>
 </body>
 
 
